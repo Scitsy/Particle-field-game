@@ -1,0 +1,2525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Quantum Field</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070c1c'/%3E%3Cpath d='M8 40 Q20 22 32 40 T56 40' fill='none' stroke='%23ffcb55' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='22' r='11' fill='%235fe0ff' opacity='0.28'/%3E%3Ccircle cx='44' cy='22' r='6' fill='%235fe0ff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #04060d;
+    --glass: rgba(18, 24, 44, 0.62);
+    --glass-hi: rgba(40, 52, 90, 0.75);
+    --line: rgba(140, 170, 255, 0.18);
+    --text: #dfe8ff;
+    --dim: #8b98bf;
+    --accent: #6fe3ff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: crosshair; }
+
+  #hint { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 16px;
+    background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: var(--dim); max-width: min(760px, calc(100vw - 32px)); width: max-content; text-align: center; text-wrap: balance; pointer-events: none;
+    transition: opacity .4s; }
+  #hint b { color: var(--text); font-weight: 600; }
+  #title { position: fixed; top: 16px; left: 18px; font-weight: 700; letter-spacing: .14em; font-size: 12px; color: var(--accent);
+    text-transform: uppercase; pointer-events: none; opacity: .85; }
+  #toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 10px;
+    background: rgba(10, 14, 30, .8); border: 1px solid var(--line); font-size: 14px; opacity: 0; pointer-events: none;
+    transition: opacity .35s; text-align: center; max-width: calc(100vw - 32px); }
+
+  #bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: none; display: flex; flex-wrap: wrap; gap: 6px;
+    justify-content: center; align-items: center; max-width: none; }
+  .grp { display: flex; gap: 3px; padding: 4px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); align-items: center; }
+  button, select { font: inherit; color: var(--text); background: transparent; border: 0; border-radius: 8px; padding: 6px 10px;
+    cursor: pointer; white-space: nowrap; }
+  button:hover, select:hover { background: var(--glass-hi); }
+  button.on, select.on { background-color: rgba(111, 227, 255, .18); color: #fff; box-shadow: inset 0 0 0 1px rgba(111, 227, 255, .45); }
+  select { appearance: none; -webkit-appearance: none; padding-right: 22px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+  select option { background: #10162a; }
+  .sw { width: 26px; height: 26px; padding: 0; border-radius: 50%; position: relative; }
+  .sw::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+  .sw.on { box-shadow: inset 0 0 0 2px var(--c); background: transparent; }
+  #expGrp { display: none; }
+  #micBtn .lvl { display: inline-block; width: 4px; height: 12px; margin-left: 6px; vertical-align: -1px; border-radius: 2px;
+    background: linear-gradient(to top, var(--accent) var(--l, 0%), rgba(255,255,255,.12) var(--l, 0%)); }
+  .primary { color: #fff; background: rgba(111, 227, 255, .12); }
+
+  .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2, 4, 10, .66);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 16px; z-index: 10; }
+  .modal.show { display: flex; }
+  .modal .card { max-width: 760px; max-height: calc(100vh - 32px); overflow: auto; background: rgba(12, 17, 34, .96);
+    border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px; font-size: 14px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
+  .modal h2 { margin: 0 0 4px; font-size: 20px; }
+  .modal h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .modal ul { margin: 0; padding-left: 20px; }
+  .modal li { margin: 4px 0; }
+  .modal code { color: #ffd88a; font-size: 13px; }
+  .modal .k { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); text-align: center; font-size: 12px; }
+  .modal .close { float: right; }
+  .modal p { margin: 6px 0; color: #c4cee8; }
+  .modal .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  #shareCode, #loadCode { width: 100%; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--text);
+    background: rgba(0, 0, 0, .35); border: 1px solid var(--line); border-radius: 8px; padding: 8px; word-break: break-all; resize: none; }
+  #loadCode { flex: 1; width: auto; min-width: 0; font-size: 13px; }
+  #copyMsg, #loadMsg { color: var(--dim); font-size: 13px; }
+  button:disabled, select:disabled, input:disabled { opacity: .35; cursor: default; }
+  #timeSlider { width: 110px; accent-color: var(--accent); margin: 0 6px; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (max-width: 640px) {
+    #title { display: none; }
+    #hint { top: 10px; font-size: 12px; }
+    button, select { padding: 6px 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title">Quantum Field</div>
+<div id="hint"></div>
+<div id="toast"></div>
+
+<div id="bar">
+  <div class="grp" title="Which particle you are playing with. Waves of the SAME color are one particle and interfere; different colors are different particles.">
+    <button class="sw on" data-p="0" style="--c:#5fe0ff" aria-label="Cyan particle"></button>
+    <button class="sw" data-p="1" style="--c:#ff62c8" aria-label="Magenta particle"></button>
+    <button class="sw" data-p="2" style="--c:#ffcb55" aria-label="Gold particle"></button>
+    <button class="sw" data-p="3" style="--c:#78ff8c" aria-label="Green particle"></button>
+    <button class="sw" data-p="4" style="--c:#ff8c3c" aria-label="Orange particle"></button>
+    <button class="sw" data-p="5" style="--c:#af7dff" aria-label="Violet particle"></button>
+  </div>
+  <div class="grp">
+    <button id="spinBtn" title="Throw waves that spin: vortices carrying angular momentum (V)">Spin: off</button>
+    <button id="forceBtn" title="Let different-colored particles push or pull on each other (G)">Forces: off</button>
+    <button id="repeatBtn" title="When the selected particle fades away or leaves the screen, throw your last wave of that color again (A)">Auto</button>
+  </div>
+  <div class="grp">
+    <button data-tool="play" class="on" title="Drag: launch a wave · Click: look · Hold: keep looking">Play</button>
+    <select id="drawSel" title="Draw walls and special materials">
+      <option value="" hidden>Draw</option>
+      <option value="wall">Wall</option>
+      <option value="gate">Energy gate</option>
+      <option value="absorb">Absorber</option>
+      <option value="amp">Amplifier</option>
+      <option value="erase">Eraser</option>
+    </select>
+  </div>
+  <div class="grp">
+    <button id="observeBtn" class="primary" title="Look everywhere at once (Space)">Observe all</button>
+    <button id="clearBtn" title="Remove all particles and marks (C)">Clear</button>
+  </div>
+  <div class="grp">
+    <select id="scene" title="Scene">
+      <option value="free">Free space</option>
+      <option value="slit">Double slit</option>
+      <option value="tunnel">Tunneling</option>
+      <option value="trap">Harmonic trap</option>
+      <option value="stadium">Stadium</option>
+      <option value="pair">Entangled pair</option>
+      <option value="level">Challenges</option>
+    </select>
+  </div>
+  <div class="grp" id="expGrp">
+    <button id="fireBtn" title="Send one particle (F)">Fire</button>
+    <button id="autoBtn" title="Keep firing, one particle at a time">Auto-fire</button>
+    <button id="moreBtn" title="Repeat the identical experiment 100 more times, instantly">+100</button>
+    <button id="peekBtn" title="Put a detector at the slits to see which one the particle went through">Peek at slits</button>
+    <button id="energyBtn" title="Measure the energy of every particle in the trap">Measure energy</button>
+    <button id="emitBtn" title="Create two particles at the centre that fly apart">Emit pair</button>
+    <button id="collideBtn" title="Throw two separate particles at each other">Collide</button>
+    <button id="prevBtn" title="Previous challenge">◂ Prev</button>
+    <button id="restartBtn" title="Start this challenge again (R)">Restart</button>
+    <button id="nextBtn" title="Next challenge">Next ▸</button>
+  </div>
+  <div class="grp" id="timeGrp">
+    <button id="rewindBtn" title="Run time backwards (B)">◀◀ Rewind</button>
+    <button id="pauseBtn" title="Pause / resume (K)">Pause</button>
+    <button id="speedBtn" title="Simulation speed ([ slower, ] faster)">1×</button>
+    <input type="range" id="timeSlider" min="0" max="1" step="0.5" value="1" aria-label="Timeline: drag to go back in time">
+  </div>
+  <div class="grp">
+    <button id="phaseBtn" title="Color by quantum phase (P)">Phase</button>
+    <button id="view3dBtn" title="Tilt the field so the clouds become mountains (D)">3D</button>
+    <button id="meterBtn" class="on" title="Show each particle's energy and spin (N)">Energy</button>
+    <button id="shareBtn" title="Save or share this setup">Share</button>
+    <button id="micBtn" title="Let microphone noise disturb the particles (M)">Mic<span class="lvl"></span></button>
+    <button id="soundBtn" class="on" title="All sound (effects and the hum of the waves), effects only, or off (S)">Sound: all</button>
+    <button id="tempoDown" title="Slower beat (,)" aria-label="Slower tempo">−</button>
+    <button id="tempoBtn" title="Tempo. Tap to jump between 90, 110, 128, 140 and 174 BPM">128 BPM</button>
+    <button id="tempoUp" title="Faster beat (.)" aria-label="Faster tempo">+</button>
+    <button id="helpBtn" title="What is going on? (H)">?</button>
+  </div>
+</div>
+
+<div id="share" class="modal"><div class="card">
+  <button class="close" id="shareClose">Close ✕</button>
+  <h2>Share this setup</h2>
+  <p>This code rebuilds the scene, your walls and every wave you threw, from the moment they were thrown.</p>
+  <textarea id="shareCode" readonly rows="3" aria-label="Setup code"></textarea>
+  <div class="row"><button id="copyCode" class="primary">Copy code</button><button id="copyLink">Copy link</button><span id="copyMsg"></span></div>
+  <h3>Load a setup</h3>
+  <div class="row"><input id="loadCode" type="text" placeholder="Paste a code or link" aria-label="Setup code to load"><button id="loadBtn" class="primary">Load</button></div>
+  <p id="loadMsg"></p>
+</div></div>
+
+<div id="help" class="modal"><div class="card">
+  <button class="close" id="helpClose">Close ✕</button>
+  <h2>Quantum Field</h2>
+  <p>Every glowing cloud is <b>one particle that hasn't decided where it is yet</b>. Brighter means "more likely to be found here".
+  Nothing is faked: the clouds are a real solution of the Schrödinger equation, running live.</p>
+
+  <h3>Play</h3>
+  <ul>
+    <li><b>Drag</b> to throw a wave. The longer the drag, the faster it goes (and the tighter its ripples).</li>
+    <li>Waves of the <b>same color are the same particle</b>. Where they overlap you get stripes: in the dark stripes the
+      particle's possibilities <i>cancel each other out</i>. Different colors are different particles &mdash; they pass through each other without stripes.</li>
+    <li><b>Click</b> to look. The number by your cursor is the chance you'll find it there. Either it's there &mdash; <i>pop</i>,
+      the whole cloud snaps into a single dot, even the parts far away &mdash; or it isn't, and a hole appears where you looked.</li>
+    <li><b>Hold</b> the mouse down to keep looking. A particle you keep watching can't wander off (the quantum Zeno effect).
+      Move slowly while holding to drag it around with your gaze.</li>
+    <li><b>Observe all</b> (<span class="k">Space</span>) looks everywhere at once.</li>
+    <li><b>Double slit</b>: particles go one at a time and each lands as one dot. But the dots build up stripes &mdash; each particle went
+      through <i>both</i> slits. Now press <b>Peek at slits</b>: knowing which slit it used makes the stripes vanish.</li>
+    <li><b>Spin</b> throws waves that swirl: little whirlpools with a hole in the middle. Turn on <b>Phase</b> to see the rainbow spiral.</li>
+    <li><b>Forces</b> makes different colors push each other away or pull each other in.</li>
+    <li><b>Draw</b> lets you paint: a <b>Wall</b> bounces everything; an <b>Energy gate</b> lets fast waves roll over and bounces slow ones
+      (drag short to throw slow, long to throw fast); an <b>Absorber</b> soaks waves up; an <b>Amplifier</b> makes the path through it
+      more likely. Try an amplifier over one slit of the double slit.</li>
+    <li><b>Auto</b> repeats your last throw of the selected color, from the same spot in the same direction, each time
+      that particle fades away or leaves the screen.</li>
+    <li><b>Energy</b> shows how much energy each particle has: the bright part is motion, the dim part is height (potential).
+      In the <b>Harmonic trap</b> only whole steps of energy are allowed. Press <b>Measure energy</b> and the particle picks one step
+      and freezes into a pattern that never moves again.</li>
+    <li><b>Entangled pair</b>: two particles on two wires. Find one and the other one jumps, no matter how far away it is.
+      Try <b>Collide</b>: two particles that start out independent become entangled by bumping into each other.</li>
+    <li><b>3D</b> (<span class="k">D</span>) tilts the field so every cloud becomes a glowing mountain: the taller it is, the more
+      likely the particle is there. Everything still works in 3D: throw, look, hold and draw on the floor.</li>
+    <li><b>Time</b>: <b>◀◀ Rewind</b> runs time backwards, the speed button picks ¼× to 2×, and the slider jumps to any moment
+      of the last few seconds. Play forwards from an earlier moment and you start a new timeline, so you can rewind and try again.</li>
+    <li><b>Challenges</b> (in the scene menu): six puzzles. Get enough of the cloud into the gold ring. On levels with a green pad,
+      every throw starts from the pad and your drag only sets direction and speed. <b>Restart</b> (<span class="k">R</span>) keeps what you drew.</li>
+    <li><b>Share</b> gives you a code (or link) that rebuilds your walls and waves for someone else.</li>
+    <li><b>Sound</b>: the particles make a song together, all locked to one beat. Cyan is an 808 kick, magenta a dubstep wobble bass,
+      gold a snare, green a hi-hat, orange a chord stab and violet a synth lead. <b>Speed</b> picks the rhythm (slow = sparse, fast = busy), <b>direction</b> picks the note (right is the root note;
+      turn counterclockwise to climb the scale), <b>spin</b> changes how fast the bass wobbles, and the sound pans left and right with the cloud. In the trap, a particle spread over
+      several energy levels wanders between notes; measure its energy and it settles into one loop.
+      <b>−</b> / <b>+</b> (or <span class="k">,</span> <span class="k">.</span>) change the tempo; tap the BPM to jump between styles
+      (90 hip-hop, 110, 128 techno, 140 dubstep, 174 drum &amp; bass). Shared setups remember the tempo. The button cycles all sound, effects only, or off.</li>
+    <li><b>Mic</b>: noise shakes the clouds (the environment disturbing them). A loud clap collapses everything.</li>
+  </ul>
+
+  <h3>Under the hood</h3>
+  <ul>
+    <li>Solves <code>iħ ∂ψ/∂t = −(ħ²/2m)∇²ψ + V(x,y)ψ</code> on a 256×128 grid (units ħ = m = 1, Δx = 1) using the
+      split-operator Fourier method (Strang splitting): <code>ψ ← e<sup>−iVΔt/2</sup> F<sup>−1</sup> e<sup>−ik²Δt/2</sup> F e<sup>−iVΔt/2</sup> ψ</code>.
+      Exactly unitary, 2nd-order accurate. The FFT is written from scratch in the source.</li>
+    <li>Holding the mouse is continuous watching. The first instant is a real "is it in here?" measurement. After that,
+      looking infinitely often confines the evolution to the watched region: the Hamiltonian becomes <code>PHP + QHQ</code>,
+      which is the same as an invisible wall at the edge of your gaze (quantum Zeno dynamics). Drag slowly and the wall herds the particle along.</li>
+    <li>Brightness is the Born-rule probability <code>|ψ|²</code>. The moving ripples inside a cloud are its phase <code>arg ψ</code>
+      (toggle <b>Phase</b> to color by it).</li>
+    <li>Clicking is a real measurement (a POVM). A detector with sensitivity <code>W(r)</code> fires with probability
+      <code>Σ W|ψ|²</code>. If it fires, the position is pinned down with a Gaussian measurement of width σ:
+      <code>ψ ← e<sup>−|r−r₀|²/4σ²</sup> ψ</code>, renormalized. If it doesn't, <code>ψ ← √(1−W) ψ</code> &mdash; an interaction-free measurement
+      that changes the state without touching the particle.</li>
+    <li>Throwing a wave onto an existing cloud adds it to the superposition: <code>ψ ← ψ/‖ψ‖ + φ</code>, renormalized.
+      Different colors are distinguishable particles with separate wavefunctions, so their densities just add.</li>
+    <li>The screen edges absorb (a smooth damping layer, equivalent to a complex absorbing potential). The double-slit screen records
+      the time-integrated probability flux into the right edge; each run samples one hit from it. Peeking at the slits is a projective
+      measurement of "upper or lower half" just after the slits.</li>
+    <li>Harmonic trap: <code>V = ½ω²r²</code>; a packet with σ = 1/√ω is a coherent state and swings without spreading.
+      Tunneling: a barrier taller than the packet's energy, thin enough to leak through.</li>
+    <li>Spin: a vortex packet <code>((x−x₀)/σ ± i(y−y₀)/σ)·Gaussian</code> carries angular momentum ±ħ. The meter shows
+      <code>L<sub>z</sub> = Σ (x−x̄) j<sub>y</sub> − (y−ȳ) j<sub>x</sub></code> with probability current <code>j = Im(ψ*∇ψ)</code>.</li>
+    <li>Forces use the mean-field (Hartree) approximation: each particle moves in the potential of the others' average cloud,
+      <code>U<sub>i</sub> = g Σ<sub>j≠i</sub> K * |ψ<sub>j</sub>|²</code> with a Gaussian kernel K, convolved by FFT. It pushes and pulls but cannot entangle.</li>
+    <li>Energy: <code>⟨T⟩ = Σ|ψ̂(k)|² k²/2</code> exactly in k-space, <code>⟨V⟩ = Σ V|ψ|²</code>. In the trap, ψ is projected onto the
+      Hermite-Gauss eigenstates <code>φ<sub>nx</sub>(x)φ<sub>ny</sub>(y)</code>, energy <code>ħω(nx+ny+1)</code>. The cat state only occupies even levels:
+      interference, seen in energy. Measuring the energy projects onto one level, a stationary state.</li>
+    <li>Entangled pair: two particles on a line need one wavefunction <code>ψ(x₁, x₂)</code> (the inset). It evolves under
+      <code>H = p₁²/2 + p₂²/2 + V(x₁−x₂)</code> with the same split-operator method on a 128×128 grid. The clouds on the wires are the marginals
+      <code>ρ₁(x₁) = ∫|ψ|² dx₂</code>. Measuring one coordinate updates the joint state, so the other marginal changes when they're correlated.</li>
+    <li>Rewind: the inverse of one step is the same three factors with every phase flipped,
+      <code>ψ ← P*·F⁻¹[K*·F[P*·ψ]]</code>, so the backwards run is exact (back and forth agree to 10⁻¹⁰). Measurement, absorption and gain
+      can't be undone that way, so exact snapshots are kept just before and after every such event and every 20 time units;
+      rewinding switches to them as it passes, which un-collapses particles and brings absorbed waves back.</li>
+    <li>Special walls: an energy gate is a thick barrier of height 0.35, so only waves with <code>k²/2 &gt; 0.35</code> (|k| &gt; 0.84) get over.
+      Absorbers and amplifiers are an imaginary potential <code>V − iΓ/2</code>: amplitude changes by <code>e<sup>−Γt/2</sup></code>, decay for Γ &gt; 0,
+      gain for Γ &lt; 0. A single particle can't be more than 100% likely, so after gain ψ is scaled back to Σ|ψ|² = 1: the amplified branch
+      of the superposition gains weight relative to the others.</li>
+    <li>Sound: a 16-step sequencer (128 BPM to start). Rhythm pattern from the speed √(2⟨T⟩); note from the direction of the probability
+      current <code>⟨j⟩/Σ|ψ|²</code> (eight compass directions on a minor pentatonic scale); wobble rate from the sign of L<sub>z</sub>;
+      pan from the cloud's position; volume from Σ|ψ|². In the trap each beat samples an energy level n with probability P(n).</li>
+    <li>Mic noise adds a random, moving potential: a crude model of decoherence (dephasing by the environment).</li>
+  </ul>
+  <h3>Keys</h3>
+  <p><span class="k">Space</span> observe · <span class="k">1</span>–<span class="k">6</span> particle ·
+    <span class="k">W</span> walls · <span class="k">E</span> erase · <span class="k">Q</span> play · <span class="k">F</span> fire ·
+    <span class="k">P</span> phase · <span class="k">M</span> mic · <span class="k">S</span> sound · <span class="k">K</span> pause ·
+    <span class="k">V</span> spin · <span class="k">G</span> forces · <span class="k">N</span> energy · <span class="k">A</span> auto · <span class="k">R</span> restart level · <span class="k">B</span> rewind · <span class="k">D</span> 3D · <span class="k">,</span><span class="k">.</span> tempo · <span class="k">[</span><span class="k">]</span> speed ·
+    <span class="k">C</span> clear · <span class="k">H</span> help</p>
+</div></div>
+
+<script>
+'use strict';
+/* ============================================================================
+   QUANTUM FIELD — a live 2D Schrödinger-equation sandbox.
+
+   PHYSICS SUMMARY (all of it is real, none of it is decoration)
+   ----------------------------------------------------------------------------
+   • Units: ħ = m = 1. Grid spacing Δx = 1 in x and Δy = DY in y (DY is chosen
+     so the physical domain matches the screen's aspect ratio; ~1.1 on 16:9).
+   • State: each particle has its own complex wavefunction ψ on an NX×NY grid,
+     stored as two Float64Arrays. We normalise so that Σ|ψ|² = probability the
+     particle is still inside the box (absorbing edges let it leave).
+   • Evolution: split-operator Fourier method, one step of size DT:
+         ψ ← P · F⁻¹[ K · F[ P · ψ ] ],  P = exp(−i V DT/2),  K = exp(−i k² DT/2)
+     This is unitary (apart from the absorbing layer) and second-order in DT.
+   • Measurement: see measureAt() — a Gaussian-window detector POVM with
+     proper Born-rule sampling and state update for both outcomes.
+   ============================================================================ */
+
+// ---------------------------------------------------------------- grid setup
+const NX = 256, NY = 128, N = NX * NY;
+const DT = 0.5;                      // time step (ħ/E units)
+const SIM_SPEED = 50;                // simulation time units per real second
+const LX = NX;                       // Δx = 1
+let LY, DY;                          // fixed at load from the screen aspect
+// Screen area available to the field. On portrait screens the toolbar would cover too much, so keep clear of it.
+function viewArea() {
+  const W = innerWidth, H = innerHeight;
+  if (W >= H) return { x: 0, y: 0, w: W, h: H };
+  const top = document.getElementById('bar').getBoundingClientRect().top;
+  const hintBottom = document.getElementById('hint').getBoundingClientRect().bottom + 6;
+  return { x: 0, y: hintBottom, w: W, h: Math.max(H * 0.45, top - 6 - hintBottom) };
+}
+{
+  const a = viewArea(), r = Math.min(a.w, a.h) / Math.max(a.w, a.h);
+  LY = LX * Math.min(0.75, Math.max(0.5, r));
+  DY = LY / NY;
+}
+const ABS_X = 16, ABS_Y = Math.round(16 / DY); // absorbing layer thickness (cells)
+const WALL_V = 6;                    // wall height, far above typical kinetic energy ~0.7
+const DET_R = 6;                     // detector radius for a click (physical units)
+const ZENO_R = 9;                    // detector radius while holding (bigger = leaks less, see measureAt)
+const COLLAPSE_SIGMA = Math.max(1.6, 1.2 * DY); // position-measurement resolution
+const TRAP_W = 2 * Math.PI / 240;     // harmonic trap frequency: one swing every 240 time units
+const PACKET_SIGMA = 6;              // width of launched packets
+const K_MAX = Math.min(1.6, 0.55 * Math.PI / DY); // stay well below the Nyquist momentum
+
+// ---------------------------------------------------------------- FFT (radix-2, in place)
+function makeFFT(n) {
+  const bits = Math.log2(n) | 0, rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = Math.sin(2 * Math.PI * i / n); }
+  return { n, rev, cos, sin };
+}
+const FX = makeFFT(NX), FY = makeFFT(NY);
+
+// 1D transform of n elements starting at `off` with spacing `stride`.
+// Forward uses e^{-2πi jk/n}; inverse is unnormalised (normalisation lives in K).
+function fft1(re, im, off, stride, T, inverse) {
+  const n = T.n, rev = T.rev, ct = T.cos, st = T.sin, sg = inverse ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const j = rev[i];
+    if (j > i) {
+      const a = off + i * stride, b = off + j * stride;
+      let t = re[a]; re[a] = re[b]; re[b] = t;
+      t = im[a]; im[a] = im[b]; im[b] = t;
+    }
+  }
+  // The first two stages have trivial twiddles (1 and ∓i); doing them by hand saves a lot of loop overhead.
+  for (let i = 0; i < n; i += 4) {
+    const a0 = off + i * stride, a1 = a0 + stride, a2 = a1 + stride, a3 = a2 + stride;
+    const r0 = re[a0] + re[a1], i0 = im[a0] + im[a1], r1 = re[a0] - re[a1], i1 = im[a0] - im[a1];
+    const r2 = re[a2] + re[a3], i2 = im[a2] + im[a3], r3 = re[a2] - re[a3], i3 = im[a2] - im[a3];
+    // multiply (r3, i3) by w = ∓i
+    const t3r = -sg * i3, t3i = sg * r3;
+    re[a0] = r0 + r2; im[a0] = i0 + i2; re[a2] = r0 - r2; im[a2] = i0 - i2;
+    re[a1] = r1 + t3r; im[a1] = i1 + t3i; re[a3] = r1 - t3r; im[a3] = i1 - t3i;
+  }
+  for (let size = 8; size <= n; size <<= 1) {
+    const half = size >> 1, tstep = n / size, hs = half * stride;
+    for (let i = 0; i < n; i += size) {
+      let a = off + i * stride;
+      for (let j = 0, k = 0; j < half; j++, k += tstep, a += stride) {
+        const b = a + hs, wr = ct[k], wi = sg * st[k];
+        const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi;
+        re[a] += xr; im[a] += xi;
+      }
+    }
+  }
+}
+// Transform along y for all columns at once: each butterfly combines two whole rows,
+// so the inner loop runs over contiguous memory (much kinder to the cache than strided columns).
+function fftCols(re, im, inverse) {
+  const n = NY, rev = FY.rev, ct = FY.cos, st = FY.sin, sg = inverse ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const j = rev[i];
+    if (j > i) for (let x = 0, a = i * NX, b = j * NX; x < NX; x++, a++, b++) {
+      let t = re[a]; re[a] = re[b]; re[b] = t;
+      t = im[a]; im[a] = im[b]; im[b] = t;
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, tstep = n / size;
+    for (let i = 0; i < n; i += size) {
+      for (let j = 0, k = 0; j < half; j++, k += tstep) {
+        const wr = ct[k], wi = sg * st[k];
+        let a = (i + j) * NX, b = a + half * NX;
+        for (let x = 0; x < NX; x++, a++, b++) {
+          const br = re[b], bi = im[b];
+          const xr = br * wr - bi * wi, xi = br * wi + bi * wr;
+          re[b] = re[a] - xr; im[b] = im[a] - xi;
+          re[a] += xr; im[a] += xi;
+        }
+      }
+    }
+  }
+}
+function fft2(re, im, inverse) {
+  for (let y = 0; y < NY; y++) fft1(re, im, y * NX, 1, FX, inverse);
+  fftCols(re, im, inverse);
+}
+
+// ---------------------------------------------------------------- operators
+// Kinetic propagator in k-space, exp(-i (kx²+ky²)/2 · DT), with the 1/N of the inverse FFT folded in.
+const Kc = new Float64Array(N), Ks = new Float64Array(N), KE = new Float64Array(N);   // KE = k²/2, for ⟨T⟩
+for (let j = 0; j < NY; j++) {
+  const ky = 2 * Math.PI * (j < NY / 2 ? j : j - NY) / (NY * DY);
+  for (let i = 0; i < NX; i++) {
+    const kx = 2 * Math.PI * (i < NX / 2 ? i : i - NX) / NX;
+    const ph = -0.5 * (kx * kx + ky * ky) * DT;
+    Kc[j * NX + i] = Math.cos(ph) / N; Ks[j * NX + i] = Math.sin(ph) / N;
+    KE[j * NX + i] = 0.5 * (kx * kx + ky * ky);
+  }
+}
+// Absorbing layer: per-step damping factor near the edges (≈ a complex absorbing potential).
+const mask = new Float64Array(N);
+{
+  const edge = (d, w) => d >= w ? 1 : 1 - 0.13 * ((w - d) / w) ** 2;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++)
+    mask[j * NX + i] = edge(Math.min(i, NX - 1 - i), ABS_X) * edge(Math.min(j, NY - 1 - j), ABS_Y);
+}
+// Potential = scene background + user-drawn walls + (optional) microphone noise.
+const Vbase = new Float64Array(N), Vwall = new Float64Array(N), Vtot = new Float64Array(N);
+// Absorbers and amplifiers are an imaginary potential: V − iΓ/2. Γ > 0 soaks the wave up, Γ < 0 makes it grow
+// (a gain medium). Over a step that's an extra factor e^(−Γ·DT/2) on the amplitude, kept in Damp.
+const Gwall = new Float64Array(N), Damp = new Float64Array(N).fill(1);
+let hasGain = false;
+const Pc = new Float64Array(N), Ps = new Float64Array(N);
+const PcU = new Float64Array(N), PsU = new Float64Array(N);   // same phases without absorption/gain, for rewinding
+let potentialDirty = true, wallVersion = 0;
+const noiseWaves = Array.from({ length: 6 }, () => {
+  const a = Math.random() * Math.PI * 2, k = 0.08 + Math.random() * 0.14;
+  return { kx: k * Math.cos(a), ky: k * Math.sin(a), w: 0.02 + Math.random() * 0.05, ph: Math.random() * 6.28 };
+});
+let noiseAmp = 0, noiseWasOn = false, simTime = 0;
+
+function rebuildPotential() {
+  const useNoise = noiseAmp > 0.01;
+  for (let j = 0; j < NY; j++) {
+    const y = (j + 0.5) * DY;
+    for (let i = 0; i < NX; i++) {
+      const k = j * NX + i;
+      let V = Vbase[k] + Vwall[k];
+      if (zeno.on) {                     // the Zeno wall: a smooth ring at the detector edge
+        const dx = i + 0.5 - zeno.x, dz = y - zeno.y;
+        const r = Math.sqrt(dx * dx + dz * dz) - ZENO_R - 3;   // just outside the measured disc (r < R + 1)
+        if (r > -5 && r < 5) V += WALL_V * Math.exp(-r * r / 3);
+      }
+      if (useNoise) {
+        let s = 0;
+        for (const w of noiseWaves) s += Math.cos(w.kx * i + w.ky * y - w.w * simTime + w.ph);
+        V += noiseAmp * s * 0.41;
+      }
+      const ph = -V * DT / 2, damp = Gwall[k] ? Math.exp(-Gwall[k] * DT / 4) : 1;   // applied twice per step
+      Vtot[k] = V; Damp[k] = damp; PcU[k] = Math.cos(ph); PsU[k] = Math.sin(ph);
+      Pc[k] = PcU[k] * damp; Ps[k] = PsU[k] * damp;
+    }
+  }
+  noiseWasOn = useNoise;
+  forcesDirty = true;
+  potentialDirty = false;
+}
+
+// ---------------------------------------------------------------- particles
+const COLORS = [[95, 224, 255], [255, 98, 200], [255, 203, 85], [120, 255, 140], [255, 140, 60], [175, 125, 255]];
+class Particle {
+  constructor(idx) {
+    this.idx = idx; this.col = COLORS[idx];
+    this.re = new Float64Array(N); this.im = new Float64Array(N);
+    this.cum = new Float32Array(N);      // running sum of |ψ|², for sampling
+    this.active = false; this.norm = 0;
+    this.mx = 0; this.my = 0; this.spread = 99; this.rightMass = 0;
+    this.track = null;                   // probability-flux bookkeeping for experiments
+    this.Pc = null; this.Ps = null;      // own potential phase when other particles push/pull on it
+    this.U = null;                       // smoothed density, convolved with the interaction kernel
+    this.obs = null;                     // energy meter readings
+    this.levels = null;                  // trap: probability of each energy level
+  }
+  clear() { this.re.fill(0); this.im.fill(0); this.active = false; this.norm = 0; this.track = null; }
+  sumSq() { let s = 0; const re = this.re, im = this.im; for (let k = 0; k < N; k++) s += re[k] * re[k] + im[k] * im[k]; return s; }
+  scale(f) { const re = this.re, im = this.im; for (let k = 0; k < N; k++) { re[k] *= f; im[k] *= f; } }
+  normalizeTo(target) { const s = this.sumSq(); if (s > 1e-12) this.scale(Math.sqrt(target / s)); this.norm = target; }
+}
+const particles = COLORS.map((c, i) => new Particle(i));
+let current = 0;
+
+// Gaussian wave packet: |φ|² ∝ exp(-(x-x0)²/2sx² - (y-y0)²/2sy²), momentum (kx, ky).
+// spin m ≠ 0 multiplies by ((x-x0)/sx + i·sign(m)(y-y0)/sy)^|m|: a vortex carrying angular momentum m·ħ.
+function addPacket(p, x0, y0, kx, ky, sx, sy = sx, replace = false, m = 0) {
+  const re = p.re, im = p.im;
+  if (replace || !p.active) { re.fill(0); im.fill(0); }
+  else { const s = p.sumSq(); if (s > 1e-12) p.scale(1 / Math.sqrt(s)); } // equal weight for old and new
+  let s = 0; const tmpR = scratchR, tmpI = scratchI;
+  for (let j = 0; j < NY; j++) {
+    const y = (j + 0.5) * DY, dy = y - y0;
+    for (let i = 0; i < NX; i++) {
+      const k = j * NX + i, x = i + 0.5, dx = x - x0;
+      let g = Math.exp(-(dx * dx) / (4 * sx * sx) - (dy * dy) / (4 * sy * sy));
+      let ph = kx * dx + ky * dy;
+      if (m) {
+        const u = dx / sx, v = dy / sy;
+        g *= Math.pow(u * u + v * v, Math.abs(m) / 2);
+        ph += m * Math.atan2(v, u);
+      }
+      tmpR[k] = g * Math.cos(ph); tmpI[k] = g * Math.sin(ph); s += g * g;
+    }
+  }
+  const f = 1 / Math.sqrt(s);
+  for (let k = 0; k < N; k++) { re[k] += tmpR[k] * f; im[k] += tmpI[k] * f; }
+  p.active = true;
+  p.normalizeTo(1);
+}
+const scratchR = new Float64Array(N), scratchI = new Float64Array(N);
+
+// One split-operator step.
+function step(p) {
+  const re = p.re, im = p.im, Pc_ = p.Pc || Pc, Ps_ = p.Ps || Ps;
+  for (let k = 0; k < N; k++) {
+    const a = re[k], b = im[k], c = Pc_[k], s = Ps_[k];
+    re[k] = a * c - b * s; im[k] = a * s + b * c;
+  }
+  fft2(re, im, false);
+  for (let k = 0; k < N; k++) {
+    const a = re[k], b = im[k], c = Kc[k], s = Ks[k];
+    re[k] = a * c - b * s; im[k] = a * s + b * c;
+  }
+  fft2(re, im, true);
+  const tr = p.track;
+  for (let k = 0; k < N; k++) {
+    const a = re[k], b = im[k], c = Pc_[k], s = Ps_[k], m = mask[k];
+    const ar = a * c - b * s, br = a * s + b * c;
+    if (tr !== null && m < 1) {            // probability absorbed by the edge this step
+      const lost = (ar * ar + br * br) * (1 - m * m), i = k % NX;
+      if (i >= NX / 2) { tr.lostR += lost; if (i >= NX - ABS_X) tr.A[(k / NX) | 0] += lost; }
+      else tr.lostL += lost;
+    }
+    re[k] = ar * m; im[k] = br * m;
+  }
+}
+
+// ---------------------------------------------------------------- time travel: slow motion & rewind
+// The Schrödinger equation runs backwards as well as forwards: the inverse of one step is the same three
+// factors with every phase flipped, ψ ← P*·F⁻¹[K*·F[P*·ψ]]. Rewinding uses exactly that.
+// Some things can't be undone that way: a measurement (collapse is not unitary), absorption at the edges and
+// in absorbers, gain, and anything you add. So we also keep exact snapshots: one just before and one just
+// after every such event, plus one every SNAP_EVERY time units. Rewinding switches to the stored state each
+// time it reaches a snapshot, so collapsed particles un-collapse and absorbed waves come back.
+// If you rewind and then play forwards, history branches: the old future is dropped.
+const SNAP_EVERY = 20, HISTORY = 900, MAX_SNAPS = 90;
+const tl = { t: 0, max: 0, lastSnap: 0, snaps: [], rewinding: false, atPre: null, seekTo: null };
+let speedIdx = 2;
+const SPEEDS = [0.25, 0.5, 1, 2];
+const timeAllowed = () => scene !== 'slit' && scene !== 'pair';
+function stepBack(p) {
+  const re = p.re, im = p.im;
+  const kick = () => { for (let k = 0; k < N; k++) { const a = re[k], b = im[k], c = PcU[k], s = -PsU[k]; re[k] = a * c - b * s; im[k] = a * s + b * c; } };
+  kick(); fft2(re, im, false);
+  for (let k = 0; k < N; k++) { const a = re[k], b = im[k], c = Kc[k], s = -Ks[k]; re[k] = a * c - b * s; im[k] = a * s + b * c; }
+  fft2(re, im, true); kick();
+}
+function tlSnap() {
+  if (!timeAllowed()) return;
+  tl.snaps.push({ t: tl.t, parts: particles.map(p => p.active ? { re: Float32Array.from(p.re), im: Float32Array.from(p.im) } : null) });
+  tl.lastSnap = tl.t;
+  // keep memory bounded (~60 MB): with more particles active, keep fewer snapshots
+  const states = () => tl.snaps.reduce((a, sn) => a + sn.parts.filter(Boolean).length, 0);
+  while (tl.snaps.length > 2 && (tl.snaps.length > MAX_SNAPS || tl.snaps[0].t < tl.t - HISTORY || states() > 240)) tl.snaps.shift();
+}
+function tlRestore(sn) {
+  sn.parts.forEach((st, i) => {
+    const p = particles[i];
+    if (!st) { p.clear(); return; }
+    for (let k = 0; k < N; k++) { p.re[k] = st.re[k]; p.im[k] = st.im[k]; }
+    p.active = true; p.norm = p.sumSq();
+  });
+}
+const snapsAt = t => tl.snaps.filter(s => Math.abs(s.t - t) < 1e-6);
+function tlReset() { tl.t = 0; tl.max = 0; tl.lastSnap = 0; tl.snaps = []; tl.rewinding = false; tl.atPre = null; tlSnap(); }
+// Playing forwards (or changing something) from an earlier moment: forget the old future.
+function tlBranch() {
+  tl.rewinding = false;
+  if (tl.t < tl.max - 1e-6 || tl.atPre !== null) {
+    const keepAtNow = tl.atPre === tl.t ? 1 : Infinity;   // undone event: drop its "after" snapshot
+    let seen = 0;
+    tl.snaps = tl.snaps.filter(s => s.t < tl.t - 1e-6 || (Math.abs(s.t - tl.t) < 1e-6 && seen++ < keepAtNow));
+    tl.max = tl.t;
+  }
+  tl.atPre = null;
+}
+// Wrap anything that changes the state by hand, so rewinding can undo it exactly.
+function historyEvent(fn) {
+  if (!timeAllowed()) return fn();
+  tlBranch(); tlSnap();
+  const r = fn();
+  tlSnap();
+  return r;
+}
+// One step back in time. Returns false at the start of the recorded history.
+function tlStepBack() {
+  const first = tl.snaps[0];
+  if (!first || tl.t <= first.t + 1e-6) {
+    if (first && tl.atPre === null) { tlRestore(first); tl.atPre = tl.t; }
+    return false;
+  }
+  const here = snapsAt(tl.t);
+  if (here.length && tl.atPre !== tl.t) { tlRestore(here[0]); tl.atPre = tl.t; }   // undo what happened at this moment
+  for (const p of particles) if (p.active) stepBack(p);
+  tl.t -= DT; tl.atPre = null; simTime -= DT;
+  const there = snapsAt(tl.t);
+  if (there.length) tlRestore(there[there.length - 1]);   // exact state, including anything absorbed since
+  return true;
+}
+// Jump to time `target` (dragging the timeline): restore the last snapshot at or before it, then step forwards.
+function tlSeek(target) {
+  target = Math.max(tl.snaps.length ? tl.snaps[0].t : 0, Math.min(tl.max, target));
+  target = Math.round(target / DT) * DT;
+  let sn = null; for (const s of tl.snaps) if (s.t <= target + 1e-6) sn = s;
+  if (!sn) return;
+  if (potentialDirty) rebuildPotential();
+  // stepping on from where we are is cheaper than going back to a snapshot, when it's valid
+  if (!(target >= tl.t - 1e-6 && tl.t >= sn.t - 1e-6 && tl.atPre === null)) { tlRestore(sn); tl.t = sn.t; }
+  tl.atPre = null;
+  const act = particles.filter(p => p.active);
+  while (tl.t < target - 1e-6) { for (const p of act) step(p); tl.t += DT; }
+  if (hasGain) for (const p of act) { const s2 = p.sumSq(); if (s2 > 1) p.scale(1 / Math.sqrt(s2)); }
+}
+
+// ---------------------------------------------------------------- push & pull between particles
+// Mean-field (Hartree) interaction: each particle feels the potential of the others' *average* cloud,
+//     U_i(r) = g Σ_{j≠i} ∫ K(r − r') |ψ_j(r')|² dr',   K = Gaussian of width FORCE_A (a softened charge).
+// This is how pushing and pulling look for unentangled particles. It deliberately leaves out correlations,
+// so it can never entangle them; the "Entangled pair" scene solves the full two-particle problem instead.
+const FORCE_G = [0, 1.0, -0.9], FORCE_A = 8;
+let forces = 0, forcesDirty = true;      // 0 off, 1 repel, 2 attract
+const Khat = new Float64Array(N);        // kernel in k-space, with the inverse-FFT 1/N folded in
+{
+  const kr = new Float64Array(N), ki = new Float64Array(N);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const dx = Math.min(i, NX - i), dy = Math.min(j, NY - j) * DY;
+    kr[j * NX + i] = Math.exp(-(dx * dx + dy * dy) / (2 * FORCE_A * FORCE_A));
+  }
+  fft2(kr, ki, false);
+  for (let k = 0; k < N; k++) Khat[k] = kr[k] / N;   // real and even, so the imaginary part is ~0
+}
+const convR = new Float64Array(N), convI = new Float64Array(N);
+function updateForces() {
+  const act = particles.filter(p => p.active);
+  if (!forces || act.length < 2 || scene === 'pair') { for (const p of particles) { p.Pc = p.Ps = null; } return; }
+  // Convolve two real densities at once: pack them as real + i·imag. K̂ is real, so they stay separate.
+  for (let a = 0; a < act.length; a += 2) {
+    const p = act[a], q = act[a + 1];
+    for (let k = 0; k < N; k++) {
+      convR[k] = p.re[k] * p.re[k] + p.im[k] * p.im[k];
+      convI[k] = q ? q.re[k] * q.re[k] + q.im[k] * q.im[k] : 0;
+    }
+    fft2(convR, convI, false);
+    for (let k = 0; k < N; k++) { convR[k] *= Khat[k]; convI[k] *= Khat[k]; }
+    fft2(convR, convI, true);
+    p.U = (p.U || new Float64Array(N)); p.U.set(convR);
+    if (q) { q.U = (q.U || new Float64Array(N)); q.U.set(convI); }
+  }
+  const g = FORCE_G[forces];
+  for (const p of act) {
+    if (!p.Pc) { p.Pc = new Float64Array(N); p.Ps = new Float64Array(N); }
+    const others = act.filter(q => q !== p);
+    for (let k = 0; k < N; k++) {
+      let u = 0; for (const q of others) u += q.U[k];
+      const ph = -(Vtot[k] + g * u) * DT / 2;
+      p.Pc[k] = Math.cos(ph) * Damp[k]; p.Ps[k] = Math.sin(ph) * Damp[k];
+    }
+  }
+  for (const p of particles) if (!p.active) { p.Pc = p.Ps = null; }
+}
+
+// ---------------------------------------------------------------- measurement
+// Detector sensitivity: a soft disc of radius R (flat top, smooth edge).
+const detW = (r2, R) => Math.exp(-0.5 * (r2 / (R * R)) ** 2);
+// Near-projective version for repeated looks: 1 inside, 0 outside, with a 2-unit smooth rim.
+// (A projector repeated instantly always gives the same answer; a soft POVM does not, and would leak.)
+const detSharp = (r2, R) => { const r = Math.sqrt(r2); return r < R - 1 ? 1 : r > R + 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * (r - R + 1) / 2); };
+
+// Sample a cell index from weights w[k] given by fn(k) over the bounding box.
+function sampleBox(i0, i1, j0, j1, fn, total) {
+  let u = Math.random() * total, lastK = -1;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * NX + i, w = fn(k, i, j);
+    if (w > 0) { lastK = k; u -= w; if (u <= 0) return k; }
+  }
+  return lastK;   // only reached through floating-point round-off
+}
+function boxAround(cx, cy, R) {
+  return [Math.max(0, Math.floor(cx - 2 * R)), Math.min(NX - 1, Math.ceil(cx + 2 * R)),
+          Math.max(0, Math.floor(cy / DY - 2 * R / DY)), Math.min(NY - 1, Math.ceil(cy / DY + 2 * R / DY))];
+}
+function probAt(p, cx, cy, R = DET_R, wf = detW) {
+  const [i0, i1, j0, j1] = boxAround(cx, cy, R); let P = 0;
+  for (let j = j0; j <= j1; j++) { const dy = (j + 0.5) * DY - cy;
+    for (let i = i0; i <= i1; i++) { const k = j * NX + i, dx = i + 0.5 - cx;
+      P += wf(dx * dx + dy * dy, R) * (p.re[k] * p.re[k] + p.im[k] * p.im[k]); } }
+  return P;
+}
+// Gaussian position measurement centred at (x, y): ψ ← exp(-|r-r0|²/4σ²) ψ, renormalised to 1.
+// Keeps the local phase, so the particle keeps whatever momentum it had there.
+function collapse(p, x, y) {
+  const s4 = 4 * COLLAPSE_SIGMA * COLLAPSE_SIGMA, re = p.re, im = p.im;
+  for (let j = 0; j < NY; j++) { const dy = (j + 0.5) * DY - y;
+    for (let i = 0; i < NX; i++) { const k = j * NX + i, dx = i + 0.5 - x;
+      const g = Math.exp(-(dx * dx + dy * dy) / s4); re[k] *= g; im[k] *= g; } }
+  if (p.sumSq() < 1e-14) { addPacket(p, x, y, 0, 0, COLLAPSE_SIGMA, COLLAPSE_SIGMA, true); return; }
+  p.normalizeTo(1);
+  p.mx = x; p.my = y; p.spread = COLLAPSE_SIGMA * Math.SQRT2;
+}
+// Detector POVM at (cx, cy):  P(click) = Σ W|ψ|².
+//   click    → pinpoint: sample r0 from W|ψ|², collapse onto it (a sharp position measurement), or
+//              region (used while holding): ψ ← √W ψ, i.e. we only learn "it's inside the detector".
+//              Region measurements kick the momentum far less (~1/R instead of ~1/σ), which is what lets
+//              rapid repeated looks freeze the particle in place: the quantum Zeno effect.
+//   no click → ψ ← √(1−W) ψ, rescaled to the conditional probability of still being in the box.
+function measureAt(p, cx, cy, region) {
+  const wf = region ? detSharp : detW, R = region ? ZENO_R : DET_R;
+  const s = p.sumSq(), Pyes = probAt(p, cx, cy, R, wf);
+  const [i0, i1, j0, j1] = boxAround(cx, cy, R), re = p.re, im = p.im;
+  const click = Math.random() < Pyes;
+  if (click && region) {
+    for (let j = 0; j < NY; j++) { const dy = (j + 0.5) * DY - cy, inY = j >= j0 && j <= j1;
+      for (let i = 0; i < NX; i++) { const k = j * NX + i;
+        if (!inY || i < i0 || i > i1) { re[k] = 0; im[k] = 0; continue; }
+        const dx = i + 0.5 - cx, f = Math.sqrt(wf(dx * dx + dy * dy, R)); re[k] *= f; im[k] *= f; } }
+    p.normalizeTo(1);
+    onDetect(p, cx, cy, true);
+    return true;
+  }
+  if (click) {
+    const k = sampleBox(i0, i1, j0, j1, (k, i, j) => {
+      const dx = i + 0.5 - cx, dy = (j + 0.5) * DY - cy;
+      return detW(dx * dx + dy * dy, DET_R) * (re[k] * re[k] + im[k] * im[k]);
+    }, Pyes);
+    const x = (k % NX) + Math.random(), y = (((k / NX) | 0) + Math.random()) * DY;
+    collapse(p, x, y);
+    onDetect(p, x, y, false);
+    return true;
+  }
+  for (let j = j0; j <= j1; j++) { const dy = (j + 0.5) * DY - cy;
+    for (let i = i0; i <= i1; i++) { const k = j * NX + i, dx = i + 0.5 - cx;
+      const f = Math.sqrt(Math.max(0, 1 - wf(dx * dx + dy * dy, R))); re[k] *= f; im[k] *= f; } }
+  const target = (s - Pyes) / (1 - Pyes);
+  if (target < 0.015) p.clear(); else p.normalizeTo(target);
+  return false;
+}
+// Look everywhere: with probability Σ|ψ|² the particle is in the box; find it by the Born rule.
+function observeParticle(p) {
+  if (!p.active) return;
+  const s = p.sumSq(), re = p.re, im = p.im;
+  if (Math.random() >= s) { toast('One particle had already slipped out of the box'); p.clear(); return; }
+  const k = sampleBox(0, NX - 1, 0, NY - 1, k => re[k] * re[k] + im[k] * im[k], s);
+  if (k < 0) return;
+  const x = (k % NX) + Math.random(), y = (((k / NX) | 0) + Math.random()) * DY;
+  collapse(p, x, y); onDetect(p, x, y, false);
+}
+function observeAll() {
+  if (scene === 'pair') { if (pair.active) pairObserve(); else toast('Press Emit pair or Collide first'); return; }
+  historyEvent(observeAllNow);
+}
+function observeAllNow() {
+  let any = false;
+  for (const p of particles) if (p.active) { observeParticle(p); any = true; }
+  if (!any) toast('Nothing to observe. Drag to throw a wave!');
+}
+
+// ---------------------------------------------------------------- energy & spin (the meter)
+// ⟨T⟩ is computed exactly in k-space (Parseval), ⟨V⟩ in real space, and the spin as the angular momentum
+// about the particle's own centre, Lz = Σ (x−x̄) j_y − (y−ȳ) j_x with probability current j = Im(ψ* ∇ψ).
+function measureObservables(p) {
+  const re = p.re, im = p.im;
+  scratchR.set(re); scratchI.set(im); fft2(scratchR, scratchI, false);
+  let T = 0, S2 = 0;
+  for (let k = 0; k < N; k++) { const d = scratchR[k] * scratchR[k] + scratchI[k] * scratchI[k]; T += d * KE[k]; S2 += d; }
+  let s = 0, V = 0, X = 0, Y = 0, L0 = 0, JX = 0, JY = 0;
+  const i2dy = 1 / (2 * DY);
+  for (let j = 1; j < NY - 1; j++) {
+    const y = (j + 0.5) * DY;
+    for (let i = 1; i < NX - 1; i++) {
+      const k = j * NX + i, a = re[k], b = im[k], d = a * a + b * b;
+      if (d < 1e-14) continue;
+      const x = i + 0.5;
+      s += d; V += Vtot[k] * d; X += d * x; Y += d * y;
+      const jx = (a * (im[k + 1] - im[k - 1]) - b * (re[k + 1] - re[k - 1])) * 0.5;
+      const jy = (a * (im[k + NX] - im[k - NX]) - b * (re[k + NX] - re[k - NX])) * i2dy;
+      L0 += x * jy - y * jx; JX += jx; JY += jy;
+    }
+  }
+  if (s < 1e-9 || S2 < 1e-20) { p.obs = null; return; }
+  const mx = X / s, my = Y / s;
+  p.obs = { T: T / S2, V: V / s, E: T / S2 + V / s, L: (L0 - mx * JY + my * JX) / s, vx: JX / s, vy: JY / s };
+}
+
+// Harmonic-trap eigenstates are products of Hermite-Gauss functions φ_nx(x)·φ_ny(y), energy ħω(nx + ny + 1).
+// Projecting ψ onto them gives the probability of each energy level, which is what the ladder shows.
+let herm = null;
+function hermiteSet(count, len, coord, ell) {
+  const out = [];
+  let prev = null, cur = new Float64Array(len);
+  for (let i = 0; i < len; i++) { const xi = coord(i) / ell; cur[i] = Math.exp(-xi * xi / 2); }
+  for (let n = 0; n < count; n++) {
+    out.push(cur);
+    const next = new Float64Array(len);
+    for (let i = 0; i < len; i++) {
+      const xi = coord(i) / ell;
+      next[i] = Math.sqrt(2 / (n + 1)) * xi * cur[i] - (prev ? Math.sqrt(n / (n + 1)) * prev[i] : 0);
+    }
+    prev = cur; cur = next;
+  }
+  for (const v of out) {                  // normalise on the grid (makes them orthonormal to good accuracy)
+    let t = 0; for (let i = 0; i < len; i++) t += v[i] * v[i];
+    const f = t > 0 ? 1 / Math.sqrt(t) : 0; for (let i = 0; i < len; i++) v[i] *= f;
+  }
+  return out;
+}
+function hermite() {
+  if (!herm) {
+    const ell = 1 / Math.sqrt(TRAP_W);
+    const nyMax = Math.max(8, Math.floor(((LY / 2 - ABS_Y * DY) / ell) ** 2 / 2));
+    herm = {
+      X: hermiteSet(90, NX, i => i + 0.5 - LX / 2, ell),
+      Y: hermiteSet(Math.min(90, nyMax), NY, j => (j + 0.5) * DY - LY / 2, ell),
+    };
+  }
+  return herm;
+}
+function trapLevels(p) {
+  const { X, Y } = hermite(), nx = X.length, ny = Y.length, re = p.re, im = p.im;
+  const Ar = new Float64Array(nx * NY), Ai = new Float64Array(nx * NY);
+  for (let j = 0; j < NY; j++) {
+    const row = j * NX;
+    for (let n = 0; n < nx; n++) {
+      const f = X[n]; let sr = 0, si = 0;
+      for (let i = 0; i < NX; i++) { sr += re[row + i] * f[i]; si += im[row + i] * f[i]; }
+      Ar[n * NY + j] = sr; Ai[n * NY + j] = si;
+    }
+  }
+  const cR = new Float64Array(nx * ny), cI = new Float64Array(nx * ny), P = new Float64Array(nx + ny);
+  for (let n = 0; n < nx; n++) for (let m = 0; m < ny; m++) {
+    const f = Y[m]; let sr = 0, si = 0;
+    for (let j = 0; j < NY; j++) { sr += Ar[n * NY + j] * f[j]; si += Ai[n * NY + j] * f[j]; }
+    cR[n * ny + m] = sr; cI[n * ny + m] = si; P[n + m] += sr * sr + si * si;
+  }
+  p.levels = P;
+  return { cR, cI, P, nx, ny };
+}
+// Measuring the energy: pick a level by the Born rule and project onto it. Every state in that level has the same
+// energy, so the result is a standing pattern that no longer moves (only its phase turns).
+function measureEnergy(p) {
+  if (!p.active) return;
+  const { cR, cI, P, nx, ny } = trapLevels(p), { X, Y } = hermite();
+  let tot = 0; for (const v of P) tot += v;
+  if (tot < 1e-6) return;
+  let u = Math.random() * tot, L = 0;
+  for (; L < P.length - 1; L++) { u -= P[L]; if (u <= 0) break; }
+  p.re.fill(0); p.im.fill(0);
+  for (let n = Math.max(0, L - ny + 1); n <= Math.min(L, nx - 1); n++) {
+    const m = L - n, cr = cR[n * ny + m], ci = cI[n * ny + m];
+    if (cr * cr + ci * ci < 1e-12) continue;
+    const fx = X[n], fy = Y[m];
+    for (let j = 0; j < NY; j++) {
+      const g = fy[j]; if (Math.abs(g) < 1e-9) continue;
+      const row = j * NX;
+      for (let i = 0; i < NX; i++) { const b = fx[i] * g; p.re[row + i] += cr * b; p.im[row + i] += ci * b; }
+    }
+  }
+  p.normalizeTo(1);
+  trapLevels(p);
+  toast(`Energy measured: level ${L}, E = ${L + 1} ħω. The pattern stops moving.`);
+  note(LY * (1 - L / 100), 0.25, 1.6, 0, p.idx);
+}
+
+// ---------------------------------------------------------------- effects & feedback
+const rings = [];   // expanding circles
+const marks = [];   // where particles were found
+let slowmo = 0;     // dramatic slow motion after a collapse
+function onDetect(p, x, y, quiet) {
+  if (!quiet || Math.random() < 0.2) rings.push({ x, y, t: 0, col: p.col, kind: quiet ? 'zeno' : 'hit' });
+  if (!quiet) {
+    marks.push({ x, y, col: p.col, t: 0 }); if (marks.length > 300) marks.shift();
+    slowmo = 1;
+    note(y, 0.32, 1.6, 0, p.idx);
+  }
+}
+function onMiss(x, y) { rings.push({ x, y, t: 0, col: [160, 170, 200], kind: 'miss' }); thud(); }
+
+// ---------------------------------------------------------------- scenes & experiments
+const exp = { mode: null, running: false, auto: false, wait: 0, t: 0, watch: false, watched: false,
+  hits: [], hist: new Float64Array(NY / 2), pred: [null, null], predVer: [-1, -1], queue: [],
+  Xb: 0, thick: 3, slitY: [], slitW: 5, x0: 0, k: 1.15, tPass: 0, tWatch: 0, splitX: NX / 2, readout: null };
+let scene = 'free';
+
+function setWallRect(x0, x1, y0, y1, V) {
+  for (let j = 0; j < NY; j++) { const y = (j + 0.5) * DY; if (y < y0 || y > y1) continue;
+    for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(NX - 1, Math.ceil(x1)); i++) if (i + 0.5 >= x0 && i + 0.5 <= x1) Vwall[j * NX + i] = V; }
+}
+function wallsChanged() {
+  potentialDirty = true; wallVersion++; wallImgDirty = true;
+  if (!painting) tlReset();   // drawing restarts history once the stroke ends (see endPress)
+  hasGain = false; for (let k = 0; k < N; k++) if (Gwall[k] < 0) { hasGain = true; break; }
+}
+
+// Every wave thrown since the scene started is logged, so a setup can be shared and rebuilt from scratch.
+const waveLog = [];
+function addWave(p, x0, y0, kx, ky, sx, sy = sx, m = 0) {
+  waveLog.push({ p: p.idx, x: x0, y: y0, kx, ky, sx, sy, m });
+  if (waveLog.length > 200) waveLog.shift();
+  addPacket(p, x0, y0, kx, ky, sx, sy, false, m);
+}
+const SCENES = ['free', 'slit', 'tunnel', 'trap', 'stadium', 'pair', 'level'];
+const sceneWalls = new Float64Array(N);
+
+function setScene(name, restore = null) {
+  scene = name;
+  for (const p of particles) p.clear();
+  waveLog.length = 0; pair.active = false; herm = null; lastThrow.fill(null);
+  Vbase.fill(0); Vwall.fill(0); Gwall.fill(0);
+  marks.length = 0; rings.length = 0;
+  exp.mode = null; exp.running = false; exp.auto = false; exp.queue.length = 0;
+  exp.hits.length = 0; exp.hist.fill(0); exp.pred = [null, null]; exp.watch = false; exp.readout = null;
+  const cx = LX / 2, cy = LY / 2;
+  if (name === 'free') {
+    if (!restore) {
+      addWave(particles[0], LX * 0.3, LY * 0.42, 0.95, 0.12, PACKET_SIGMA);
+      addWave(particles[0], LX * 0.7, LY * 0.58, -0.95, -0.12, PACKET_SIGMA);
+    }
+  } else if (name === 'slit') {
+    exp.mode = 'slit'; exp.Xb = Math.round(LX * 0.38); exp.thick = 3; exp.slitW = 5;
+    const d = Math.max(22, LY * 0.17);
+    exp.slitY = [cy - d / 2, cy + d / 2];
+    setWallRect(exp.Xb, exp.Xb + exp.thick, -1, LY + 1, WALL_V);
+    for (const sy of exp.slitY) setWallRect(exp.Xb - 1, exp.Xb + exp.thick + 1, sy - exp.slitW / 2, sy + exp.slitW / 2, 0);
+    exp.x0 = LX * 0.13; exp.k = 1.15; exp.splitX = exp.Xb + exp.thick;
+    exp.tPass = (exp.Xb - exp.x0) / exp.k + 40;
+    exp.tWatch = (exp.Xb + exp.thick + 8 - exp.x0) / exp.k + 2.2 * PACKET_SIGMA / exp.k;
+    exp.auto = true; exp.wait = 0.6;
+  } else if (name === 'tunnel') {
+    exp.mode = 'tunnel'; exp.Xb = Math.round(LX * 0.5); exp.thick = 2; exp.splitX = exp.Xb + 1;
+    setWallRect(exp.Xb, exp.Xb + exp.thick, -1, LY + 1, 0.9);
+    exp.x0 = LX * 0.22; exp.k = 1.2; exp.wait = 0.3; exp.auto = false;
+    if (!restore) fire();
+  } else if (name === 'trap') {
+    const w = TRAP_W;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const dx = i + 0.5 - cx, dy = (j + 0.5) * DY - cy;
+      Vbase[j * NX + i] = 0.5 * w * w * (dx * dx + dy * dy);
+    }
+    // Schrödinger's cat: one particle, two coherent states on opposite sides, released from rest.
+    const sc = 1 / Math.sqrt(w);
+    if (!restore) {
+      addWave(particles[0], cx - LX * 0.24, cy, 0, 0, sc);
+      addWave(particles[0], cx + LX * 0.24, cy, 0, 0, sc);
+      addWave(particles[1], cx, cy - LY * 0.3, 0.6, 0, sc);
+    }
+  } else if (name === 'stadium') {
+    const a = LX * 0.17, r = LY * 0.36, t = 3;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const x = i + 0.5, y = (j + 0.5) * DY;
+      const qx = Math.max(-a, Math.min(a, x - cx)), d = Math.hypot(x - cx - qx, y - cy);
+      if (d > r && d < r + t) Vwall[j * NX + i] = WALL_V;
+    }
+    if (!restore) addWave(particles[0], cx - a * 0.5, cy + r * 0.2, 0.9, 0.55, PACKET_SIGMA);
+  } else if (name === 'pair') {
+    tool = 'play';
+    emitPair();
+  } else if (name === 'level') {
+    tool = 'play'; current = 0; spin = 0; forces = 0; forcesDirty = true; autoThrow = false;
+    buildLevel();
+  }
+  sceneWalls.set(Vwall);                   // remember the scene's own walls, so a share code only stores your edits
+  if (restore) {
+    if (restore.walls) for (let k = 0; k < N; k++) if (!Number.isNaN(restore.walls[k])) { Vwall[k] = restore.walls[k]; Gwall[k] = restore.gains[k]; }
+    forces = restore.forces; forcesDirty = true;
+    if (restore.tempo) setTempo(restore.tempo);
+    for (const w of restore.waves) addWave(particles[w.p], w.x, w.y, w.kx, w.ky, w.sx, w.sy, w.m);
+  }
+  $('#scene').value = name;
+  const lv = name === 'level';
+  const show = { fireBtn: !!exp.mode || (lv && !!LV().fire), autoBtn: name === 'slit', moreBtn: name === 'slit', peekBtn: name === 'slit',
+    energyBtn: name === 'trap', emitBtn: name === 'pair', collideBtn: name === 'pair', prevBtn: lv, restartBtn: lv, nextBtn: lv };
+  for (const id in show) $('#' + id).style.display = show[id] ? '' : 'none';
+  $('#expGrp').style.display = Object.values(show).some(Boolean) ? 'flex' : 'none';
+  for (const id of ['#spinBtn', '#forceBtn', '#repeatBtn']) $(id).disabled = name === 'pair' || lv;
+  if (!lv) { $('#drawSel').disabled = name === 'pair'; document.querySelectorAll('#drawSel option').forEach(o => { o.disabled = false; }); }
+  document.querySelectorAll('.sw').forEach(b => { b.disabled = lv && b.dataset.p !== '0'; });
+  syncButtons();
+  updateHint();
+  layout();   // the toolbar and hint may have changed height
+  wallsChanged();
+  tlReset();
+}
+
+function fire() {
+  if (!exp.mode) return;
+  const p = particles[0];
+  if (exp.mode === 'slit') addPacket(p, exp.x0, LY / 2, exp.k, 0, PACKET_SIGMA, Math.max(14, LY * 0.11), true);
+  else addPacket(p, exp.x0, LY / 2, exp.k, 0, 7, Math.max(14, LY * 0.12), true);
+  p.track = { A: new Float64Array(NY), lostL: 0, lostR: 0, ver: wallVersion, watch: exp.watch };
+  exp.running = true; exp.t = 0; exp.watched = false;
+  swoosh(0.08);
+}
+
+// Which-path measurement: is the particle past the slits in the upper half, the lower half, or not through at all?
+function whichPath() {
+  const p = particles[0]; exp.watched = true; if (!p.active) return;
+  const re = p.re, im = p.im, mid = LY / 2, xc = exp.splitX;
+  let up = 0, down = 0, tot = 0;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, d = re[k] * re[k] + im[k] * im[k]; tot += d;
+    if (i + 0.5 > xc) { if ((j + 0.5) * DY < mid) up += d; else down += d; }
+  }
+  const u = Math.random() * tot;
+  const outcome = u < up ? 0 : u < up + down ? 1 : 2;
+  for (let j = 0; j < NY; j++) {
+    const y = (j + 0.5) * DY;
+    for (let i = 0; i < NX; i++) {
+      const k = j * NX + i, past = i + 0.5 > xc;
+      const keep = outcome === 2 ? !past : past && ((y < mid) === (outcome === 0));
+      if (!keep) { re[k] = 0; im[k] = 0; }
+    }
+  }
+  if (outcome < 2) {
+    const sy = exp.slitY[outcome];
+    rings.push({ x: xc + 4, y: sy, t: 0, col: [255, 255, 255], kind: 'peek' });
+    note(sy, 0.12, 0.8, 3);
+  }
+  if (p.sumSq() < 1e-10) p.clear(); else p.normalizeTo(1);
+}
+
+function finishSlitRun() {
+  const p = particles[0], tr = p.track;
+  exp.running = false; exp.wait = 0.25;
+  if (!tr) return;
+  let tot = 0; for (let j = 0; j < NY; j++) tot += tr.A[j];
+  // Every run is prepared identically, so this flux profile *is* the hit distribution for this setup.
+  if (tr.ver === wallVersion && tot > 0.01) { const w = tr.watch ? 1 : 0; exp.pred[w] = Float64Array.from(tr.A, a => a / tot); exp.predVer[w] = wallVersion; }
+  if (Math.random() < tot) {
+    let u = Math.random() * tot, j = 0;
+    for (; j < NY - 1; j++) { u -= tr.A[j]; if (u <= 0) break; }
+    addHit(j, false);
+  } else rings.push({ x: exp.Xb - 4, y: LY / 2, t: 0, col: [120, 130, 160], kind: 'miss' });
+  p.clear();
+}
+function addHit(j, quiet) {
+  const y = (j + Math.random()) * DY, x = LX - ABS_X + 2 + Math.random() * 8;
+  exp.hits.push({ x, y, t: 0 }); exp.hist[Math.min(exp.hist.length - 1, (j / 2) | 0)]++;
+  if (exp.hits.length > 4000) exp.hits.shift();
+  rings.push({ x, y, t: quiet ? 0.5 : 0, col: COLORS[0], kind: 'hit' });
+  if (!quiet || Math.random() < 0.25) note(y, quiet ? 0.05 : 0.14, 0.9);
+}
+function addHundred() {
+  const w = exp.watch ? 1 : 0, A = exp.pred[w];
+  if (!A || exp.predVer[w] !== wallVersion) { toast('Let one particle reach the screen first, so we know the odds for this setup'); if (!exp.running) fire(); return; }
+  for (let n = 0; n < 100; n++) {
+    let u = Math.random(), j = 0;
+    for (; j < NY - 1; j++) { u -= A[j]; if (u <= 0) break; }
+    exp.queue.push({ j, delay: n * 0.022 });
+  }
+  toast('100 more identical particles that reached the screen');
+}
+
+function updateExperiment(dt) {
+  if (exp.queue.length) {
+    for (const q of exp.queue) q.delay -= dt;
+    while (exp.queue.length && exp.queue[0].delay <= 0) addHit(exp.queue.shift().j, true);
+  }
+  if (!exp.mode) return;
+  const p = particles[0];
+  if (exp.mode === 'slit') {
+    if (exp.running) {
+      if (exp.watch && !exp.watched && exp.t >= exp.tWatch) whichPath();
+      if (!p.active || !p.track || p.norm < 0.02 || exp.t > 600 || (exp.t > exp.tPass && p.rightMass < 0.004)) finishSlitRun();
+    } else if (exp.auto) { exp.wait -= dt; if (exp.wait <= 0) fire(); }
+  } else if (exp.mode === 'tunnel' && p.active && p.track) {
+    const right = p.rightMass + p.track.lostR, left = (p.norm - p.rightMass) + p.track.lostL, s = left + right || 1;
+    exp.readout = [left / s, right / s];
+  }
+}
+
+// ---------------------------------------------------------------- entangled pair (two particles on a wire)
+// Two particles on one line need ONE wavefunction of two coordinates, ψ(x₁, x₂): the chance of finding
+// cyan at x₁ AND magenta at x₂ at the same time is |ψ(x₁, x₂)|². That's a 2D array, so the same split-operator
+// solver runs on it, with H = p₁²/2 + p₂²/2 + V(x₁ − x₂). Nothing here is mean-field: if the particles become
+// correlated, finding one really does change where the other can be.
+const PM = 128, PN = PM * PM, PDX = LX / PM;          // 128 points per particle along the full width
+const PAIR_G = 0.9, PAIR_A = 3;                        // repulsion between the two particles
+const WIRE_Y = [0.45, 0.78];                           // where the two wires are drawn (fraction of height)
+const pair = { re: new Float64Array(PN), im: new Float64Array(PN), active: false,
+  Kc: new Float64Array(PN), Ks: new Float64Array(PN), Pc: new Float64Array(PN), Ps: new Float64Array(PN),
+  mask: new Float64Array(PN), rho: [new Float64Array(PM), new Float64Array(PM)] };
+{
+  const edge = d => d >= 8 ? 1 : 1 - 0.13 * ((8 - d) / 8) ** 2;
+  for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+    const k = b * PM + a;
+    const k1 = 2 * Math.PI * (a < PM / 2 ? a : a - PM) / (PM * PDX), k2 = 2 * Math.PI * (b < PM / 2 ? b : b - PM) / (PM * PDX);
+    const ph = -0.5 * (k1 * k1 + k2 * k2) * DT;
+    pair.Kc[k] = Math.cos(ph) / PN; pair.Ks[k] = Math.sin(ph) / PN;
+    const r = (a - b) * PDX, V = PAIR_G * Math.exp(-r * r / (2 * PAIR_A * PAIR_A));
+    pair.Pc[k] = Math.cos(-V * DT / 2); pair.Ps[k] = Math.sin(-V * DT / 2);
+    pair.mask[k] = edge(Math.min(a, PM - 1 - a)) * edge(Math.min(b, PM - 1 - b));
+  }
+}
+const pairX = a => (a + 0.5) * PDX;
+function pairSet(fn) {                     // fn(x1, x2) → [re, im]
+  let s = 0;
+  for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+    const [r, i] = fn(pairX(a), pairX(b)); pair.re[b * PM + a] = r; pair.im[b * PM + a] = i; s += r * r + i * i;
+  }
+  const f = 1 / Math.sqrt(s); for (let k = 0; k < PN; k++) { pair.re[k] *= f; pair.im[k] *= f; }
+  pair.active = true;
+}
+// A pair born together at the centre and flying apart: either cyan right & magenta left, or the other way round.
+function emitPair() {
+  const c = LX / 2, k = 0.8;
+  pairSet((x1, x2) => {
+    const X = (x1 + x2) / 2 - c, r = x1 - x2;
+    const g = Math.exp(-X * X / (4 * 9) - r * r / (4 * 16)) * Math.cos(k * r);
+    return [g, 0];
+  });
+  swoosh(0.6);
+}
+// Two separate particles thrown at each other. They start unentangled; the collision entangles them.
+function collidePair() {
+  const k = 0.9, s = 8;
+  pairSet((x1, x2) => {
+    const d1 = x1 - LX * 0.27, d2 = x2 - LX * 0.73;
+    const g = Math.exp(-d1 * d1 / (4 * s * s) - d2 * d2 / (4 * s * s)), ph = k * x1 - k * x2;
+    return [g * Math.cos(ph), g * Math.sin(ph)];
+  });
+  swoosh(0.7, 1);
+}
+function pairStep() {
+  const re = pair.re, im = pair.im, Pc_ = pair.Pc, Ps_ = pair.Ps;
+  const kick = () => { for (let k = 0; k < PN; k++) { const a = re[k], b = im[k]; re[k] = a * Pc_[k] - b * Ps_[k]; im[k] = a * Ps_[k] + b * Pc_[k]; } };
+  const fft = inv => { for (let b = 0; b < PM; b++) fft1(re, im, b * PM, 1, FY, inv); for (let a = 0; a < PM; a++) fft1(re, im, a, PM, FY, inv); };
+  kick(); fft(false);
+  for (let k = 0; k < PN; k++) { const a = re[k], b = im[k]; re[k] = a * pair.Kc[k] - b * pair.Ks[k]; im[k] = a * pair.Ks[k] + b * pair.Kc[k]; }
+  fft(true); kick();
+  for (let k = 0; k < PN; k++) { re[k] *= pair.mask[k]; im[k] *= pair.mask[k]; }
+}
+function pairMarginals() {                 // ρ₁(x₁) = Σ_x₂ |ψ|², ρ₂(x₂) = Σ_x₁ |ψ|²
+  const [r1, r2] = pair.rho; r1.fill(0); r2.fill(0); let s = 0;
+  for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+    const k = b * PM + a, d = pair.re[k] * pair.re[k] + pair.im[k] * pair.im[k]; r1[a] += d; r2[b] += d; s += d;
+  }
+  if (s < 0.01) pair.active = false;
+  return s;
+}
+const wireOf = y => Math.abs(y - WIRE_Y[0] * LY) < Math.abs(y - WIRE_Y[1] * LY) ? 0 : 1;
+function pairProbAt(w, x) {
+  let P = 0; const rho = pair.rho[w];
+  for (let a = 0; a < PM; a++) { const d = pairX(a) - x; P += detW(d * d, DET_R) * rho[a]; }
+  return P;
+}
+// Measure ONE particle's position (POVM along its own coordinate), then see what happened to the other one.
+function pairMeasure(w, x) {
+  if (!pair.active) { toast('Press Emit pair or Collide first'); return; }
+  pairMarginals();
+  const other = Array.from(pair.rho[1 - w]), otherS = other.reduce((u, v) => u + v, 0);
+  const Pyes = pairProbAt(w, x), re = pair.re, im = pair.im, coord = (a, b) => w === 0 ? pairX(a) : pairX(b);
+  let s = 0; for (let k = 0; k < PN; k++) s += re[k] * re[k] + im[k] * im[k];
+  const y = WIRE_Y[w] * LY;
+  if (Math.random() < Pyes) {
+    // where exactly? sample from W·ρ_w, then a Gaussian position measurement of width 2.5 on that coordinate
+    let u = Math.random() * Pyes, xs = x;
+    for (let a = 0; a < PM; a++) { const d = pairX(a) - x; u -= detW(d * d, DET_R) * pair.rho[w][a]; if (u <= 0) { xs = pairX(a) + (Math.random() - 0.5) * PDX; break; } }
+    for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+      const d = coord(a, b) - xs, g = Math.exp(-d * d / (4 * 2.5 * 2.5)), k = b * PM + a; re[k] *= g; im[k] *= g;
+    }
+    let t = 0; for (let k = 0; k < PN; k++) t += re[k] * re[k] + im[k] * im[k];
+    const f = 1 / Math.sqrt(t); for (let k = 0; k < PN; k++) { re[k] *= f; im[k] *= f; }
+    rings.push({ x: xs, y, t: 0, col: COLORS[w], kind: 'hit' }); marks.push({ x: xs, y, col: COLORS[w], t: 0 });
+    note(y, 0.3, 1.5, 0, w); slowmo = 1;
+  } else {
+    for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+      const d = coord(a, b) - x, f = Math.sqrt(Math.max(0, 1 - detW(d * d, DET_R))), k = b * PM + a; re[k] *= f; im[k] *= f;
+    }
+    const target = (s - Pyes) / Math.max(1e-9, 1 - Pyes); let t = 0;
+    for (let k = 0; k < PN; k++) t += re[k] * re[k] + im[k] * im[k];
+    if (t > 1e-12) { const f = Math.sqrt(target / t); for (let k = 0; k < PN; k++) { re[k] *= f; im[k] *= f; } }
+    onMiss(x, y);
+  }
+  // Did the OTHER particle's cloud change? (total-variation distance between its old and new distribution)
+  const nowS = pairMarginals(), now = pair.rho[1 - w];
+  if (otherS > 0.05 && nowS > 0.05) {
+    let tv = 0; for (let a = 0; a < PM; a++) tv += Math.abs(other[a] / otherS - now[a] / nowS);
+    const names = ['cyan', 'magenta'];
+    if (tv / 2 > 0.25) toast(`Looking at ${names[w]} changed ${names[1 - w]}'s cloud instantly: they're entangled`);
+    else toast(`${names[1 - w][0].toUpperCase() + names[1 - w].slice(1)}'s cloud didn't change: right now they aren't entangled`);
+  }
+}
+function pairObserve() {                   // find both at once, jointly sampled from |ψ(x₁,x₂)|²
+  if (!pair.active) return;
+  const s = pairMarginals(); let u = Math.random() * s, kk = 0;
+  for (; kk < PN - 1; kk++) { u -= pair.re[kk] * pair.re[kk] + pair.im[kk] * pair.im[kk]; if (u <= 0) break; }
+  const x1 = pairX(kk % PM), x2 = pairX((kk / PM) | 0);
+  for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {   // keep the local phase, as collapse() does
+    const d1 = pairX(a) - x1, d2 = pairX(b) - x2, g = Math.exp(-(d1 * d1 + d2 * d2) / (4 * 2.5 * 2.5)), k = b * PM + a;
+    pair.re[k] *= g; pair.im[k] *= g;
+  }
+  { let t = 0; for (let k = 0; k < PN; k++) t += pair.re[k] ** 2 + pair.im[k] ** 2; const f = 1 / Math.sqrt(t); for (let k = 0; k < PN; k++) { pair.re[k] *= f; pair.im[k] *= f; } }
+  [x1, x2].forEach((x, w) => { const y = WIRE_Y[w] * LY; rings.push({ x, y, t: 0, col: COLORS[w], kind: 'hit' }); marks.push({ x, y, col: COLORS[w], t: 0 }); note(y, 0.25, 1.4, 0, w); });
+  slowmo = 1;
+}
+
+// ---------------------------------------------------------------- challenge levels
+// Each level: a goal ring (get `need` of the cyan particle's probability inside it), an optional launch pad
+// (throws always start there; your drag only sets direction and speed), which materials you may draw,
+// and a build() that lays out the walls. Coordinates are fractions of the box.
+const LEVELS = [
+  { name: 'First throw', text: 'Throw from the green pad so that half the cloud lands in the gold ring.',
+    pad: [0.14, 0.5], goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true },
+  { name: 'Bank shot', text: 'A wall is in the way. Bounce off the frame, or draw your own walls to steer around it.',
+    pad: [0.14, 0.5], goal: [0.82, 0.5, 0.15], need: 0.3, tools: ['wall', 'erase'], frame: true,
+    build() { setWallRect(LX * 0.48, LX * 0.48 + 3, LY * 0.22, LY * 0.78, WALL_V); } },
+  { name: 'Through the wall', text: 'This wall is too high to climb, but a wave can leak through. Throw hard!',
+    pad: [0.16, 0.5], goal: [0.75, 0.5, 0.24], need: 0.15, tools: [], frame: true,
+    // just above the energy of the fastest possible throw (which depends on the screen's grid), so it's pure tunneling
+    build() { setWallRect(LX * 0.5, LX * 0.5 + 2, -1, LY + 1, 0.5 * K_MAX * K_MAX + 0.07); } },
+  { name: 'Bounce it home', text: 'The amber gate turns slow waves back. Throw gently so it bounces into the ring.',
+    pad: [0.12, 0.3], goal: [0.14, 0.72, 0.18], need: 0.3, tools: [], frame: false,
+    build() {
+      setWallRect(-1, LX * 0.3, LY * 0.5 - 1.5, LY * 0.5 + 1.5, WALL_V);
+      setWallRect(LX * 0.42, LX * 0.42 + 6, -1, LY + 1, GATE_V);
+    } },
+  { name: 'Steer with your eyes', text: 'No throwing here. Press and hold on the cloud, then slowly drag it into the ring.',
+    pad: null, goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true,
+    start() { addPacket(particles[0], LX * 0.2, LY * 0.5, 0, 0, 5, 5, true); } },
+  { name: 'Tip the odds', text: 'The particle splits two ways. Draw amplifiers so it ends up in the gold ring 60% of the time. Press Fire to release it.',
+    pad: null, goal: [0.75, 0.24, 0.17], decoy: [0.75, 0.76, 0.17], need: 0.6, tools: ['amp', 'absorb', 'erase'], frame: true,
+    fire() {
+      const p = particles[0];
+      const dx = LX * 0.6, dy = LY * 0.26, k = 0.95, ky = k * dy / dx;   // aimed at the two ring centres
+      addPacket(p, LX * 0.2, LY * 0.5, k, -ky, PACKET_SIGMA, PACKET_SIGMA, true);
+      addPacket(p, LX * 0.2, LY * 0.5, k, ky, PACKET_SIGMA);
+    } },
+];
+const level = { idx: 0, throws: 0, won: false, best: 0 };
+let levelDone = {};
+try { levelDone = JSON.parse(localStorage.getItem('qf-levels') || '{}'); } catch (err) { levelDone = {}; }
+const LV = () => LEVELS[level.idx];
+const lvPt = ([fx, fy]) => [fx * LX, fy * LY];
+function buildLevel() {
+  const L = LV();
+  level.throws = 0; level.won = false; level.best = 0;
+  if (L.frame) {                           // reflecting frame just inside the absorbing edge, for bank shots
+    const m = 18, t = 3;
+    setWallRect(m, LX - m, m, m + t, WALL_V); setWallRect(m, LX - m, LY - m - t, LY - m, WALL_V);
+    setWallRect(m, m + t, m, LY - m, WALL_V); setWallRect(LX - m - t, LX - m, m, LY - m, WALL_V);
+  }
+  if (L.build) L.build();
+  if (L.start) L.start();
+  const allowed = new Set(L.tools);
+  document.querySelectorAll('#drawSel option[value]').forEach(o => { if (o.value) o.disabled = !allowed.has(o.value); });
+  $('#drawSel').disabled = !L.tools.length;
+}
+function goalProb(p, g) {
+  if (!p.active) return 0;
+  const [cx, cy] = lvPt(g), R = g[2] * LY;
+  let P = 0;
+  for (let j = Math.max(0, Math.floor((cy - R) / DY)); j <= Math.min(NY - 1, Math.ceil((cy + R) / DY)); j++) {
+    const dy = (j + 0.5) * DY - cy;
+    for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(NX - 1, Math.ceil(cx + R)); i++) {
+      const dx = i + 0.5 - cx, k = j * NX + i;
+      if (dx * dx + dy * dy <= R * R) P += p.re[k] * p.re[k] + p.im[k] * p.im[k];
+    }
+  }
+  return P;
+}
+function checkLevel() {
+  const L = LV(), P = goalProb(particles[0], L.goal);
+  level.best = Math.max(level.best, P);
+  if (!level.won && P >= L.need) {
+    level.won = true;
+    levelDone[level.idx] = true;
+    try { localStorage.setItem('qf-levels', JSON.stringify(levelDone)); } catch (err) { /* progress just won't be remembered */ }
+    const [gx, gy] = lvPt(L.goal);
+    for (let n = 0; n < 6; n++) rings.push({ x: gx + (Math.random() - 0.5) * 20, y: gy + (Math.random() - 0.5) * 20, t: -n * 0.12, col: [255, 210, 90], kind: 'hit' });
+    [0, 2, 4].forEach((d, n) => setTimeout(() => note(LY * (0.7 - n * 0.2), 0.2, 1.2), n * 140));
+    const t = level.throws;
+    updateHint();
+    toast(level.idx === LEVELS.length - 1 ? 'You finished every challenge!' :
+      `Level complete${L.pad ? ` in ${t} throw${t === 1 ? '' : 's'}` : ''}! Press Next.`);
+    syncButtons();
+  }
+}
+function gotoLevel(i) { level.idx = Math.max(0, Math.min(LEVELS.length - 1, i)); setScene('level'); }
+
+// ---------------------------------------------------------------- canvas & view transform
+const $ = s => document.querySelector(s);
+const cv = $('#c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, M = [1, 0, 0, 1, 0, 0], Minv = [1, 0, 0, 1, 0, 0], S = 1;
+const field = document.createElement('canvas'); field.width = NX; field.height = NY;
+const fctx = field.getContext('2d'), fimg = fctx.createImageData(NX, NY);
+const glow = document.createElement('canvas'); glow.width = NX / 4; glow.height = NY / 4;
+const gctx = glow.getContext('2d');
+const wallCv = document.createElement('canvas'); wallCv.width = NX; wallCv.height = NY;
+const wctx = wallCv.getContext('2d'); let wallImgDirty = true;
+const bgCv = document.createElement('canvas'), bgctx = bgCv.getContext('2d');
+
+// M maps physical (x, y) → CSS pixels. In portrait the long physical axis runs up the screen.
+function layout() {
+  DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const A = viewArea();
+  if (W >= H) {
+    S = Math.min(A.w / LX, A.h / LY);
+    M = [S, 0, 0, S, A.x + (A.w - LX * S) / 2, A.y + (A.h - LY * S) / 2];
+  } else {
+    S = Math.min(A.w / LY, A.h / LX);
+    const ox = A.x + (A.w - LY * S) / 2, oy = A.y + (A.h - LX * S) / 2;
+    M = [0, -S, S, 0, ox, oy + S * LX];
+  }
+  const [a, b, c, d, e, f] = M, det = a * d - b * c;
+  Minv = [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det];
+  // 3D view: a pinhole camera looking at the field tilted away from you. Depth z runs from Z1 (near edge)
+  // to Z0 (far edge), so the far edge is drawn Z1/Z0 as wide. The near edge sits at the bottom of the view.
+  const top = A.y + A.h * 0.2, bottom = A.y + A.h * 0.98;
+  cam.k = (bottom - top) / (1 / cam.Z1 - 1 / cam.Z0); cam.hy = bottom - cam.k / cam.Z1;
+  cam.cx = A.x + A.w / 2; cam.wn = A.w * 0.94; cam.hs = A.h * 0.3;
+  if (view3D) S = cam.wn / (W >= H ? LX : LY) * cam.Z1 / ((cam.Z0 + cam.Z1) / 2);   // typical scale, for sizes of rings etc.
+  drawBackground();
+}
+// ---- 3D projection. (u, v) are the field's across/depth fractions: v = 0 at the far edge, 1 at the near edge.
+// Landscape: across = x, depth = y. Portrait: across = y, depth = x, with the long axis running away from you.
+let view3D = false;
+const cam = { Z1: 1, Z0: 2.3, k: 1, hy: 0, cx: 0, wn: 1, hs: 1 };
+const physToUV = (x, y) => W >= H ? [x / LX, y / LY] : [y / LY, 1 - x / LX];
+const uvToPhys = (u, v) => W >= H ? [u * LX, v * LY] : [(1 - v) * LX, u * LY];
+function proj(u, v, h = 0) {
+  const z = cam.Z1 + (1 - v) * (cam.Z0 - cam.Z1);
+  return [cam.cx + (u - 0.5) * cam.wn * cam.Z1 / z, cam.hy + cam.k / z - h * cam.hs * cam.Z1 / z];
+}
+function toScreen(x, y, h = 0) {
+  if (view3D) { const [u, v] = physToUV(x, y); return proj(u, v, h); }
+  return [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
+}
+function toPhys(X, Y) {
+  if (view3D) {                                  // invert the projection onto the floor (h = 0)
+    const z = cam.k / Math.max(1e-6, Y - cam.hy), v = 1 - (z - cam.Z1) / (cam.Z0 - cam.Z1);
+    const u = 0.5 + (X - cam.cx) * z / (cam.wn * cam.Z1);
+    return uvToPhys(u, v);
+  }
+  return [Minv[0] * X + Minv[2] * Y + Minv[4], Minv[1] * X + Minv[3] * Y + Minv[5]];
+}
+// Transform that draws an NX×NY image so that pixel (u, v) lands on physical (u, v·DY).
+function setGridTransform(c) {
+  c.setTransform(DPR * M[0], DPR * M[1], DPR * M[2] * DY, DPR * M[3] * DY, DPR * M[4], DPR * M[5]);
+}
+
+function drawBackground() {
+  bgCv.width = cv.width; bgCv.height = cv.height;
+  const g = bgctx.createRadialGradient(cv.width / 2, cv.height / 2, 0, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) / 2);
+  g.addColorStop(0, '#0b1124'); g.addColorStop(1, '#03050b');
+  bgctx.fillStyle = g; bgctx.fillRect(0, 0, bgCv.width, bgCv.height);
+  bgctx.save(); bgctx.scale(DPR, DPR);
+  bgctx.strokeStyle = 'rgba(120,150,255,0.045)'; bgctx.lineWidth = 1;
+  bgctx.beginPath();
+  for (let x = 0; x <= LX; x += 16) { const [a, b] = toScreen(x, 0), [c, d] = toScreen(x, LY); bgctx.moveTo(a, b); bgctx.lineTo(c, d); }
+  for (let y = 0; y <= LY; y += 16) { const [a, b] = toScreen(0, y), [c, d] = toScreen(LX, y); bgctx.moveTo(a, b); bgctx.lineTo(c, d); }
+  bgctx.stroke();
+  bgctx.strokeStyle = 'rgba(120,150,255,0.12)';
+  const corners = [toScreen(0, 0), toScreen(LX, 0), toScreen(LX, LY), toScreen(0, LY)];
+  bgctx.beginPath(); corners.forEach(([a, b], i) => i ? bgctx.lineTo(a, b) : bgctx.moveTo(a, b)); bgctx.closePath(); bgctx.stroke();
+  bgctx.restore();
+}
+
+function drawWallImage() {
+  const img = wctx.createImageData(NX, NY), d = img.data;
+  for (let k = 0; k < N; k++) {
+    const V = Vwall[k], G = Gwall[k], o = k * 4;
+    if (G > 0) { d[o] = 120; d[o + 1] = 60; d[o + 2] = 190; d[o + 3] = 150; }          // absorber: violet
+    else if (G < 0) { d[o] = 90; d[o + 1] = 255; d[o + 2] = 150; d[o + 3] = 120; }     // amplifier: green
+    else if (V > 0 && V < 0.5) { d[o] = 255; d[o + 1] = 190; d[o + 2] = 90; d[o + 3] = 95; }   // energy gate: amber haze
+    else if (V > 0) {
+      const a = 0.32 + 0.5 * Math.min(1, V / WALL_V);
+      const barrier = V < 3;
+      d[o] = barrier ? 255 : 150; d[o + 1] = barrier ? 170 : 175; d[o + 2] = barrier ? 90 : 255; d[o + 3] = a * 255;
+    } else if (Vbase[k] > 0) {            // soft rings every 20 units of radius for the trap
+      const r = Math.sqrt(2 * Vbase[k]) / TRAP_W, dist = Math.abs(r - 20 * Math.round(r / 20));
+      const a = Math.max(0, 1 - dist / 1.6) * (r < 130 ? 20 : 0);
+      if (a > 0) { d[o] = 120; d[o + 1] = 150; d[o + 2] = 255; d[o + 3] = a; }
+    }
+  }
+  wctx.putImageData(img, 0, 0); wallImgDirty = false;
+}
+
+// Phase → color lookup (for the Phase view).
+const HUE = new Uint8Array(256 * 3);
+for (let i = 0; i < 256; i++) {
+  const h = i / 256 * 6, c = 1, x = 1 - Math.abs(h % 2 - 1);
+  const [r, g, b] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
+  HUE[i * 3] = 60 + 195 * r; HUE[i * 3 + 1] = 60 + 195 * g; HUE[i * 3 + 2] = 60 + 195 * b;
+}
+let phaseView = false;
+
+// Render |ψ|² into the field image and gather per-particle statistics in the same pass.
+const GAIN = 19;
+const Hgt = new Float32Array(N);         // surface height for the 3D view: the tone-mapped probability, no ripples
+function renderField() {
+  const d = fimg.data, act = particles.filter(p => p.active), invDY = 1 / DY;
+  for (const p of act) { p._s = 0; p._x = 0; p._y = 0; p._xx = 0; p._yy = 0; p._r = 0; }
+  const splitX = exp.splitX;
+  for (let j = 0; j < NY; j++) {
+    const y = (j + 0.5) * DY;
+    for (let i = 0; i < NX; i++) {
+      const k = j * NX + i; let r = 0, g = 0, b = 0, hh = 0;
+      for (let q = 0; q < act.length; q++) {
+        const p = act[q], a = p.re[k], c = p.im[k], dd = a * a + c * c;
+        p._s += dd; p.cum[k] = p._s;
+        if (dd < 1e-13) continue;
+        const x = i + 0.5;
+        p._x += dd * x; p._y += dd * y; p._xx += dd * x * x; p._yy += dd * y * y;
+        if (x > splitX) p._r += dd;
+        const amp = Math.sqrt(dd), I = 1 - Math.exp(-Math.sqrt(dd * invDY) * GAIN);
+        hh += I;
+        if (phaseView) {
+          const h = ((Math.atan2(c, a) / (2 * Math.PI) + 1) % 1 * 256) | 0;
+          r += HUE[h * 3] * I; g += HUE[h * 3 + 1] * I; b += HUE[h * 3 + 2] * I;
+        } else {
+          const m = I * (0.74 + 0.26 * a / amp);           // ripples = Re ψ / |ψ| = cos(phase)
+          const hot = I * I * 70;                           // dense cores glow white
+          r += p.col[0] * m + hot; g += p.col[1] * m + hot; b += p.col[2] * m + hot;
+        }
+      }
+      const o = k * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+      Hgt[k] = Math.min(1.4, hh);
+    }
+  }
+  for (const p of act) {
+    const s = p._s; p.norm = s;
+    if (s < 0.015 && !(exp.running && p === particles[0])) { p.clear(); continue; }
+    if (s > 1e-9) {
+      p.mx = p._x / s; p.my = p._y / s;
+      p.spread = Math.sqrt(Math.max(0, p._xx / s - p.mx * p.mx + p._yy / s - p.my * p.my));
+      p.rightMass = p._r;
+    }
+  }
+  fctx.putImageData(fimg, 0, 0);
+}
+
+function render(now) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(bgCv, 0, 0);
+  if (scene === 'pair') renderPairField(); else renderField();
+  if (wallImgDirty) drawWallImage();
+
+  if (view3D) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawRidges(); }
+  else {
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  setGridTransform(ctx);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(field, 0, 0);
+  // bloom: downsample then stretch back up = cheap blur
+  gctx.globalCompositeOperation = 'copy'; gctx.drawImage(field, 0, 0, glow.width, glow.height);
+  ctx.globalAlpha = 0.75; ctx.drawImage(glow, 0, 0, NX, NY); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(wallCv, 0, 0);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  ctx.globalCompositeOperation = 'lighter';
+  drawSparkles();
+  drawParticles();
+  drawMarks();
+  if (exp.mode === 'slit') drawScreen();
+  drawRings();
+  ctx.globalCompositeOperation = 'source-over';
+  if (scene === 'pair') drawPairOverlay();
+  if (scene === 'level') drawLevel(now);
+  drawOverlay(now);
+  drawMeter();
+}
+
+// Entangled-pair view: each particle's own cloud (its marginal) glows on its wire...
+function renderPairField() {
+  const d = fimg.data, [r1, r2] = pair.rho;
+  if (pair.active) pairMarginals(); else { r1.fill(0); r2.fill(0); }
+  const tone = v => 1 - Math.exp(-Math.sqrt(v / PDX) * 9);
+  const I1 = new Float32Array(NX), I2 = new Float32Array(NX);
+  for (let i = 0; i < NX; i++) { const a = Math.min(PM - 1, Math.floor((i + 0.5) / PDX)); I1[i] = tone(r1[a]); I2[i] = tone(r2[a]); }
+  const y1 = WIRE_Y[0] * LY, y2 = WIRE_Y[1] * LY, w2 = 2 * (LY * 0.05) ** 2, [c1, c2] = COLORS;
+  for (let j = 0; j < NY; j++) {
+    const y = (j + 0.5) * DY, f1 = Math.exp(-((y - y1) ** 2) / w2), f2 = Math.exp(-((y - y2) ** 2) / w2);
+    for (let i = 0; i < NX; i++) {
+      const a = I1[i] * f1, b = I2[i] * f2, o = (j * NX + i) * 4, hot = (a * a + b * b) * 60;
+      Hgt[j * NX + i] = a + b;
+      d[o] = c1[0] * a + c2[0] * b + hot; d[o + 1] = c1[1] * a + c2[1] * b + hot; d[o + 2] = c1[2] * a + c2[2] * b + hot; d[o + 3] = 255;
+    }
+  }
+  fctx.putImageData(fimg, 0, 0);
+}
+// ...and the inset shows the real thing: one wave over both positions, |ψ(x₁, x₂)|².
+const jointCv = document.createElement('canvas'); jointCv.width = PM; jointCv.height = PM;
+const jctx = jointCv.getContext('2d'), jimg = jctx.createImageData(PM, PM);
+function drawPairOverlay() {
+  ctx.strokeStyle = 'rgba(180,200,255,0.18)'; ctx.lineWidth = 1;
+  WIRE_Y.forEach((f, w) => {
+    physPath([[0, f * LY], [LX, f * LY]]); ctx.stroke();
+    const [X, Y] = toScreen(6, f * LY - LY * 0.08);
+    drawLabel(['cyan particle', 'magenta particle'][w], X, Y, `rgba(${COLORS[w].join(',')},0.8)`, 'left', 11);
+  });
+  // joint distribution: x₁ to the right, x₂ upward
+  let mx = 1e-12; for (let k = 0; k < PN; k++) mx = Math.max(mx, pair.re[k] ** 2 + pair.im[k] ** 2);
+  const jd = jimg.data;
+  for (let b = 0; b < PM; b++) for (let a = 0; a < PM; a++) {
+    const k = b * PM + a, v = pair.active ? Math.sqrt((pair.re[k] ** 2 + pair.im[k] ** 2) / mx) : 0, o = ((PM - 1 - b) * PM + a) * 4;
+    jd[o] = 40 + 200 * v; jd[o + 1] = 50 + 190 * v; jd[o + 2] = 80 + 175 * v; jd[o + 3] = 255;
+  }
+  jctx.putImageData(jimg, 0, 0);
+  const size = Math.round(W >= H ? Math.min(170, H * 0.24) : Math.min(116, W * 0.3)), x0 = W >= H ? W - size - 18 : 14, y0 = W >= H ? 64 : $('#hint').getBoundingClientRect().bottom + 22;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(jointCv, x0, y0, size, size);
+  ctx.strokeStyle = 'rgba(180,200,255,0.4)'; ctx.strokeRect(x0 - 0.5, y0 - 0.5, size + 1, size + 1);
+  ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x0, y0 + size); ctx.lineTo(x0 + size, y0); ctx.stroke(); ctx.setLineDash([]);
+  drawLabel('ψ(x₁, x₂): one wave for both', x0, y0 - 9, 'rgba(220,230,255,0.85)', 'left', 11);
+  drawLabel('cyan position →', x0 + size, y0 + size + 11, `rgba(${COLORS[0].join(',')},0.9)`, 'right', 10);
+  ctx.save(); ctx.translate(x0 - 8, y0 + size); ctx.rotate(-Math.PI / 2);
+  drawLabel('magenta position →', 0, 0, `rgba(${COLORS[1].join(',')},0.9)`, 'left', 10); ctx.restore();
+}
+
+// Challenge level: goal ring with the live percentage, the decoy ring, the launch pad and the throw count.
+function drawLevel(now) {
+  const L = LV(), ring = (g, col, label, dash) => {
+    const [X, Y] = toScreen(...lvPt(g)), R = g[2] * LY * S;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash ? [6, 5] : []);
+    ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    if (label) drawLabel(label, X, Y - R - 12, col, 'center', 12);
+  };
+  const P = goalProb(particles[0], L.goal), pulse = level.won ? 0.75 + 0.25 * Math.sin(now / 150) : 0.85;
+  ring(L.goal, `rgba(255,205,90,${pulse})`, `${Math.round(P * 100)}% / ${Math.round(L.need * 100)}%`, !level.won);
+  if (L.decoy) ring(L.decoy, 'rgba(170,180,210,0.5)', `${Math.round(goalProb(particles[0], L.decoy) * 100)}%`, true);
+  if (L.pad) {
+    const [X, Y] = toScreen(...lvPt(L.pad));
+    ctx.fillStyle = 'rgba(110,255,160,0.18)'; ctx.strokeStyle = 'rgba(110,255,160,0.8)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X, Y, 5 * S, 0, 7); ctx.fill(); ctx.stroke();
+    drawLabel(`throws: ${level.throws}`, X, Y + 5 * S + 14, 'rgba(160,255,190,0.8)', 'center', 11);
+  }
+}
+
+// Energy meter: ⟨E⟩ split into motion (kinetic, bright) and height (potential, dim), plus spin when present.
+// In the trap it also shows the probability of each allowed energy level, E = ħω(n + 1).
+function drawMeter() {
+  if (!showMeter || scene === 'pair' || scene === 'slit') return;
+  const act = particles.filter(p => p.active && p.obs);
+  if (!act.length) return;
+  const trap = scene === 'trap', unit = trap ? TRAP_W : 1, w = trap ? 260 : 210, rowH = 19;
+  const x0 = 16, y0 = W >= H ? 44 : $('#hint').getBoundingClientRect().bottom + 6, h = 26 + act.length * rowH + (trap ? 78 : 0);
+  ctx.fillStyle = 'rgba(10,14,30,0.6)'; ctx.strokeStyle = 'rgba(140,170,255,0.18)';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, w, h, 10) : ctx.rect(x0, y0, w, h); ctx.fill(); ctx.stroke();
+  drawLabel('ENERGY' + (trap ? '  (units of ħω)' : ''), x0 + 12, y0 + 13, 'rgba(111,227,255,0.85)', 'left', 10);
+  const emax = Math.max(0.6, ...act.map(p => p.obs.E));
+  act.forEach((p, n) => {
+    const y = y0 + 32 + n * rowH, o = p.obs, col = p.col.join(',');
+    ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.arc(x0 + 16, y, 4, 0, 7); ctx.fill();
+    const E = o.E / unit;
+    drawLabel((trap ? E.toFixed(1) : o.E.toFixed(2)), x0 + 28, y, 'rgba(230,236,255,0.95)', 'left', 12);
+    const bx = x0 + 74, bw = w - 74 - (Math.abs(o.L) > 0.25 ? 62 : 14), t = Math.max(0, o.T) / emax * bw, v = Math.max(0, o.V) / emax * bw;
+    ctx.fillStyle = `rgba(${col},0.85)`; ctx.fillRect(bx, y - 3, Math.min(bw, t), 6);
+    ctx.fillStyle = `rgba(${col},0.35)`; ctx.fillRect(bx + Math.min(bw, t), y - 3, Math.max(0, Math.min(bw - t, v)), 6);
+    if (Math.abs(o.L) > 0.25) drawLabel(`${o.L > 0 ? '↻' : '↺'} ${Math.abs(o.L).toFixed(1)}ħ`, x0 + w - 12, y, `rgba(${col},0.95)`, 'right', 12);
+  });
+  if (!trap) return;
+  const ly = y0 + 32 + act.length * rowH, lh = 44, lx = x0 + 12, lw = w - 24, NL = 100;
+  for (const p of act) {
+    const P = p.levels; if (!P) continue;
+    let pm = 1e-9; for (let n = 0; n < Math.min(NL, P.length); n++) pm = Math.max(pm, P[n]);
+    ctx.fillStyle = `rgba(${p.col.join(',')},0.8)`;
+    for (let n = 0; n < Math.min(NL, P.length); n++) {
+      const bh = P[n] / pm * lh; if (bh < 0.3) continue;
+      ctx.fillRect(lx + n * lw / NL, ly + lh - bh, Math.max(1, lw / NL - 0.6), bh);
+    }
+  }
+  ctx.fillStyle = 'rgba(180,200,255,0.3)'; ctx.fillRect(lx, ly + lh + 1, lw, 1);
+  drawLabel('0', lx, ly + lh + 10, 'rgba(180,200,255,0.6)', 'left', 9);
+  drawLabel('allowed energy levels', lx + lw / 2, ly + lh + 10, 'rgba(180,200,255,0.6)', 'center', 9);
+  drawLabel('100', lx + lw, ly + lh + 10, 'rgba(180,200,255,0.6)', 'right', 9);
+}
+
+// 3D height view: the field as a mountain range. Each ridgeline is one row of the grid, drawn far to near;
+// filling under each line hides the rows behind it. Height is the brightness of the 2D picture (so it works
+// for every scene and for Phase view); walls and materials stand up as low strips in their own colors.
+const MAT_COL = { wall: [150, 175, 255], gate: [255, 190, 90], absorb: [170, 110, 255], amp: [110, 255, 160] };
+function cellLook(i, j) {
+  const k = j * NX + i, o = k * 4, d = fimg.data;
+  let r = d[o], g = d[o + 1], b = d[o + 2], h = Hgt[k];
+  const V = Vwall[k], G = Gwall[k];
+  if (V > 0 || G !== 0) {
+    const c = G > 0 ? MAT_COL.absorb : G < 0 ? MAT_COL.amp : V < 0.5 ? MAT_COL.gate : MAT_COL.wall;
+    const wh = V >= 3 ? 0.16 : 0.07;
+    if (h < wh) { r = c[0]; g = c[1]; b = c[2]; h = wh; }
+  }
+  return [r, g, b, h];
+}
+function drawRidges() {
+  const land = W >= H;
+  const lines = land ? NY : NX, along = land ? NX : NY;
+  const lstep = land ? 2 : 3, astep = land ? 2 : 1;
+  const pts = [], cols = [];
+  for (let l = 0; l < lines; l += lstep) {                // far to near
+    let maxH = 0; pts.length = 0; cols.length = 0;
+    for (let a = 0; a < along; a += astep) {
+      const i = land ? a : lines - 1 - l, j = land ? l : a;
+      const [r, g, b, h] = cellLook(i, j);
+      const [u, v] = physToUV(i + 0.5, (j + 0.5) * DY);
+      pts.push(proj(u, v, h)); cols.push([r, g, b, h]); maxH = Math.max(maxH, h);
+    }
+    const [u0, v0] = physToUV(land ? 0.5 : (lines - 1 - l) + 0.5, land ? (l + 0.5) * DY : 0.5 * DY);
+    const [uN, vN] = physToUV(land ? NX - 0.5 : (lines - 1 - l) + 0.5, land ? (l + 0.5) * DY : (NY - 0.5) * DY);
+    const base0 = proj(u0, v0), baseN = proj(uN, vN);
+    // occlude what's behind
+    ctx.beginPath(); ctx.moveTo(base0[0], base0[1]);
+    for (const [x, y] of pts) ctx.lineTo(x, y);
+    ctx.lineTo(baseN[0], baseN[1]); ctx.closePath();
+    ctx.fillStyle = 'rgba(5,8,18,0.94)'; ctx.fill();
+    // the ridge itself, colored along its length
+    const line = new Path2D(); pts.forEach(([x, y], n) => n ? line.lineTo(x, y) : line.moveTo(x, y));
+    const z = cam.Z1 + (1 - physToUV(...(land ? [0, (l + 0.5) * DY] : [lines - 1 - l, 0]))[1]) * (cam.Z0 - cam.Z1), near = cam.Z1 / z;
+    if (maxH < 0.03) {
+      ctx.strokeStyle = 'rgba(120,150,255,0.10)'; ctx.lineWidth = 0.8; ctx.stroke(line); continue;
+    }
+    const grd = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    const every = Math.max(1, Math.floor(pts.length / 24));
+    for (let n = 0; n < pts.length; n += every) {
+      const [r, g, b, h] = cols[n], m = 255 / Math.max(40, r, g, b);
+      grd.addColorStop(n / (pts.length - 1), h < 0.03 ? 'rgba(120,150,255,0.12)' : `rgba(${r * m | 0},${g * m | 0},${b * m | 0},${Math.min(1, 0.25 + h)})`);
+    }
+    ctx.strokeStyle = grd;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.3; ctx.lineWidth = 4 * near; ctx.stroke(line);           // soft glow
+    ctx.globalAlpha = 1; ctx.lineWidth = 1.3 * near; ctx.stroke(line);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+const heightAt = (x, y) => {
+  if (!view3D) return 0;
+  const i = Math.max(0, Math.min(NX - 1, x | 0)), j = Math.max(0, Math.min(NY - 1, (y / DY) | 0));
+  return cellLook(i, j)[3];
+};
+
+// "Possibility dust": fresh random samples from |ψ|² every frame.
+function drawSparkles() {
+  if (scene === 'pair' && pair.active) {
+    pair.rho.forEach((rho, w) => {
+      let tot = 0; for (const v of rho) tot += v; if (tot < 0.01) return;
+      const [r, g, b] = COLORS[w];
+      for (let n = 0; n < 40; n++) {
+        let u = Math.random() * tot, a = 0; for (; a < PM - 1; a++) { u -= rho[a]; if (u <= 0) break; }
+        const [X, Y] = toScreen((a + Math.random()) * PDX, WIRE_Y[w] * LY + (Math.random() - 0.5) * LY * 0.08);
+        ctx.fillStyle = `rgba(${(r + 255) >> 1},${(g + 255) >> 1},${(b + 255) >> 1},${0.3 + Math.random() * 0.5})`;
+        ctx.fillRect(X - 0.8, Y - 0.8, 1.6, 1.6);
+      }
+    });
+    return;
+  }
+  for (const p of particles) {
+    if (!p.active || p.norm < 0.02) continue;
+    const n = Math.round(80 * Math.min(1, p.norm)), cum = p.cum, total = cum[N - 1];
+    const [r, g, b] = p.col;
+    for (let s = 0; s < n; s++) {
+      const u = Math.random() * total; let lo = 0, hi = N - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < u) lo = mid + 1; else hi = mid; }
+      const sx = (lo % NX) + Math.random(), sy = (((lo / NX) | 0) + Math.random()) * DY;
+      const [X, Y] = toScreen(sx, sy, heightAt(sx, sy));
+      const a = 0.25 + Math.random() * 0.6, sz = 1 + Math.random() * 1.4;
+      ctx.fillStyle = `rgba(${(r + 255) >> 1},${(g + 255) >> 1},${(b + 255) >> 1},${a})`;
+      ctx.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
+    }
+  }
+}
+// A freshly measured particle is a tight packet: draw it as a solid bead that melts back into a cloud as it spreads.
+function drawParticles() {
+  for (const p of particles) {
+    if (!p.active) continue;
+    const q = Math.max(0, Math.min(1, 1 - (p.spread - 2.4) / 5.5));
+    if (q <= 0) continue;
+    const [X, Y] = toScreen(p.mx, p.my, heightAt(p.mx, p.my)), [r, g, b] = p.col, R = S * (3 + 6 * (1 - q));
+    const grd = ctx.createRadialGradient(X, Y, 0, X, Y, R * 4);
+    grd.addColorStop(0, `rgba(255,255,255,${q})`);
+    grd.addColorStop(0.18, `rgba(${r},${g},${b},${0.8 * q})`);
+    grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(X, Y, R * 4, 0, 7); ctx.fill();
+  }
+}
+function drawMarks() {
+  for (const m of marks) {
+    const [X, Y] = toScreen(m.x, m.y), a = Math.max(0, 0.55 - m.t / 40);
+    if (a <= 0) continue;
+    ctx.fillStyle = `rgba(${m.col[0]},${m.col[1]},${m.col[2]},${a})`;
+    ctx.beginPath(); ctx.arc(X, Y, 1.8, 0, 7); ctx.fill();
+  }
+  while (marks.length && marks[0].t > 22) marks.shift();
+}
+function drawRings() {
+  for (const g of rings) {
+    if (g.t < 0) continue;                         // queued to appear a moment later
+    const [X, Y] = toScreen(g.x, g.y), [r, gg, b] = g.col;
+    if (g.kind === 'hit') {
+      const R = 4 + g.t * 60, a = Math.max(0, 1 - g.t / 0.9);
+      ctx.strokeStyle = `rgba(${r},${gg},${b},${a})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.beginPath(); ctx.arc(X, Y, 3 + 3 * a, 0, 7); ctx.fill();
+    } else if (g.kind === 'zeno') {
+      const a = Math.max(0, 0.6 - g.t * 2);
+      ctx.strokeStyle = `rgba(${r},${gg},${b},${a})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(X, Y, 3 + g.t * 30, 0, 7); ctx.stroke();
+    } else if (g.kind === 'peek') {
+      const a = Math.max(0, 1 - g.t / 0.7);
+      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X, Y, 6 + g.t * 25, 0, 7); ctx.stroke();
+    } else {
+      const a = Math.max(0, 0.7 - g.t / 0.9), R = DET_R * S * (1 + g.t * 0.6);
+      ctx.strokeStyle = `rgba(${r},${gg},${b},${a})`; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
+      ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+}
+function physPath(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => { const [X, Y] = toScreen(x, y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); }
+
+// Double-slit detection screen: dots, histogram, and the wave's prediction.
+function drawScreen() {
+  const xs = LX - ABS_X, [r, g, b] = COLORS[0];
+  ctx.strokeStyle = 'rgba(150,200,255,0.25)'; ctx.lineWidth = 1;
+  physPath([[xs, 0], [xs, LY]]); ctx.stroke();
+  for (const h of exp.hits) {
+    const [X, Y] = toScreen(h.x, h.y), a = 0.55 + 0.45 * Math.max(0, 1 - h.t);
+    ctx.fillStyle = `rgba(${r},${g},${b},${a})`; ctx.fillRect(X - 1.2, Y - 1.2, 2.4, 2.4);
+  }
+  const nb = exp.hist.length, bh = LY / nb, len = 22;
+  let mx = 0; for (const v of exp.hist) mx = Math.max(mx, v);
+  if (mx > 0) {
+    ctx.fillStyle = `rgba(${r},${g},${b},0.22)`;
+    for (let i = 0; i < nb; i++) if (exp.hist[i]) {
+      const l = exp.hist[i] / mx * len; physPath([[xs - 2, i * bh], [xs - 2 - l, i * bh], [xs - 2 - l, (i + 1) * bh], [xs - 2, (i + 1) * bh]]); ctx.fill();
+    }
+  }
+  const w = exp.watch ? 1 : 0, A = exp.pred[w];
+  if (A && exp.predVer[w] === wallVersion && exp.hits.length > 0) {
+    let am = 0; const bins = new Float64Array(nb);
+    for (let j = 0; j < NY; j++) bins[Math.min(nb - 1, (j / 2) | 0)] += A[j];
+    for (const v of bins) am = Math.max(am, v);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+    physPath(Array.from(bins, (v, i) => [xs - 2 - v / am * len, (i + 0.5) * bh])); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (exp.watch) for (const sy of exp.slitY) {
+    const [X, Y] = toScreen(exp.splitX + 4, sy);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(X, Y, 7, 4, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(X, Y, 2, 0, 7); ctx.fill();
+  }
+}
+
+function drawLabel(text, X, Y, col, align = 'center', size = 12) {
+  if (align === 'center') X = Math.max(70, Math.min(W - 70, X));
+  ctx.font = `600 ${size}px system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText(text, X + 1, Y + 1);
+  ctx.fillStyle = col; ctx.fillText(text, X, Y);
+}
+
+// Cursor detector, drag preview, readouts.
+function drawOverlay(now) {
+  if (scene === 'pair') {
+    if (pointer.inside && pair.active) {
+      const w = wireOf(pointer.y), [X, Y] = toScreen(pointer.x, WIRE_Y[w] * LY), R = DET_R * S;
+      if (Math.abs(pointer.y - WIRE_Y[w] * LY) <= LY * 0.16) {
+        ctx.strokeStyle = 'rgba(200,215,255,0.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); ctx.stroke();
+        const P = pairProbAt(w, pointer.x) * 100;
+        drawLabel(P < 1 ? '<1%' : Math.round(P) + '%', X + R + 8, Y - 8, `rgb(${COLORS[w].join(',')})`, 'left');
+      }
+    }
+    return;
+  }
+  if (pointer.inside && tool === 'play' && (!press || press.mode !== 'launch')) {
+    const watching = zeno.on;
+    const [X, Y] = watching ? toScreen(zeno.x, zeno.y) : toScreen(pointer.x, pointer.y), R = (watching ? ZENO_R : DET_R) * S;
+    ctx.strokeStyle = watching ? 'rgba(255,255,255,0.75)' : 'rgba(200,215,255,0.35)';
+    ctx.lineWidth = watching ? 2 : 1;
+    ctx.beginPath(); ctx.arc(X, Y, R * (watching ? 1 + 0.06 * Math.sin(now / 60) : 1), 0, 7); ctx.stroke();
+    let row = 0;
+    for (const p of particles) {
+      if (!p.active) continue;
+      const P = (watching ? probAt(p, zeno.x, zeno.y, ZENO_R, detSharp) : probAt(p, pointer.x, pointer.y)) * 100;
+      if (P < 0.5 && !watching) continue;
+      drawLabel(P >= 99.5 ? '100%' : P < 1 ? '<1%' : Math.round(P) + '%', X + R + 8, Y - 8 + row * 15,
+        `rgb(${p.col[0]},${p.col[1]},${p.col[2]})`, 'left');
+      row++;
+    }
+  }
+  if (tool !== 'play' && pointer.inside) {
+    const [X, Y] = toScreen(pointer.x, pointer.y);
+    ctx.strokeStyle = `rgba(${BRUSH[tool].col},0.75)`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X, Y, BRUSH[tool].R * S, 0, 7); ctx.stroke();
+  }
+  if (press && press.mode === 'launch' && !(scene === 'level' && !LV().pad)) {
+    const pad = scene === 'level' ? lvPt(LV().pad) : [press.px, press.py];
+    const [X0, Y0] = toScreen(pad[0], pad[1]), [X1, Y1] = toScreen(pad[0] + pointer.x - press.px, pad[1] + pointer.y - press.py), [r, g, b] = particles[current].col;
+    const grd = ctx.createRadialGradient(X0, Y0, 0, X0, Y0, PACKET_SIGMA * 2.2 * S);
+    grd.addColorStop(0, `rgba(${r},${g},${b},0.45)`); grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(X0, Y0, PACKET_SIGMA * 2.2 * S, 0, 7); ctx.fill();
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.9)`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+    const ang = Math.atan2(Y1 - Y0, X1 - X0);
+    ctx.beginPath(); ctx.moveTo(X1, Y1);
+    ctx.lineTo(X1 - 11 * Math.cos(ang - 0.45), Y1 - 11 * Math.sin(ang - 0.45));
+    ctx.lineTo(X1 - 11 * Math.cos(ang + 0.45), Y1 - 11 * Math.sin(ang + 0.45)); ctx.closePath();
+    ctx.fillStyle = `rgba(${r},${g},${b},0.9)`; ctx.fill();
+    if (spin) {                                   // little curl showing which way it will spin
+      const R0 = PACKET_SIGMA * 1.3 * S, a0 = now / 300 * spin;
+      ctx.beginPath(); ctx.arc(X0, Y0, R0, a0, a0 + 4.5 * spin, spin < 0); ctx.stroke();
+    }
+  }
+  if (exp.mode === 'slit') {
+    const n = exp.hits.length, [X, Y] = toScreen(LX - ABS_X - 12, 6);
+    drawLabel(n ? `${n} particle${n > 1 ? 's' : ''} detected` : 'detector screen', X, Y, 'rgba(200,220,255,0.75)', 'center', 11);
+  }
+  if (exp.mode === 'tunnel' && exp.readout) {
+    const [l, rr] = exp.readout, [X1, Y1] = toScreen(exp.Xb - 30, LY * 0.14), [X2, Y2] = toScreen(exp.Xb + 34, LY * 0.14);
+    drawLabel(`← bounced ${Math.round(l * 100)}%`, X1, Y1, 'rgba(200,220,255,0.85)');
+    drawLabel(`tunneled ${Math.round(rr * 100)}% →`, X2, Y2, 'rgba(255,200,120,0.95)');
+  }
+}
+
+// ---------------------------------------------------------------- input
+let tool = 'play';
+const pointer = { x: 0, y: 0, inside: false, X: 0, Y: 0 };
+let press = null, painting = null, lastInput = performance.now();
+
+function inBox(x, y) { return x >= 0 && x <= LX && y >= 0 && y <= LY; }
+function setPointer(e) {
+  pointer.X = e.clientX; pointer.Y = e.clientY;
+  const [x, y] = toPhys(e.clientX, e.clientY); pointer.x = x; pointer.y = y; pointer.inside = inBox(x, y);
+}
+cv.addEventListener('pointerdown', e => {
+  audioInit(); setPointer(e); lastInput = performance.now();
+  if (!pointer.inside) return;
+  cv.setPointerCapture(e.pointerId);
+  if (tool !== 'play') {
+    if (scene === 'level' && !LV().tools.includes(tool)) { setTool('play'); return; }
+    painting = { x: pointer.x, y: pointer.y }; paint(pointer.x, pointer.y, pointer.x, pointer.y); return;
+  }
+  press = { X: e.clientX, Y: e.clientY, px: pointer.x, py: pointer.y, t: performance.now(), mode: 'pending', zt: 0 };
+});
+cv.addEventListener('pointermove', e => {
+  setPointer(e);
+  if (painting) { paint(painting.x, painting.y, pointer.x, pointer.y); painting.x = pointer.x; painting.y = pointer.y; lastInput = performance.now(); }
+  if (press && press.mode === 'pending' && Math.hypot(e.clientX - press.X, e.clientY - press.Y) > 9) press.mode = 'launch';
+});
+function endPress(e) {
+  if (painting) { painting = null; tlReset(); return; }
+  if (!press) return;
+  lastInput = performance.now();
+  if (press.mode === 'pending') { const { px, py } = press; historyEvent(() => click(px, py)); }
+  else if (press.mode === 'launch') { const { px, py } = press; historyEvent(() => launch(px, py, pointer.x, pointer.y)); }
+  press = null;
+  if (e.pointerType !== 'mouse') pointer.inside = false;
+}
+cv.addEventListener('pointerup', endPress);
+cv.addEventListener('pointercancel', () => { press = null; painting = null; });
+cv.addEventListener('pointerleave', e => { if (!press && !painting) pointer.inside = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+function click(x, y) {
+  if (scene === 'pair') {
+    const w = wireOf(y);
+    if (Math.abs(y - WIRE_Y[w] * LY) > LY * 0.16) { toast('Tap on one of the two wires'); return; }
+    pairMeasure(w, x); return;
+  }
+  const act = particles.filter(p => p.active);
+  if (!act.length) { onMiss(x, y); toast('Nothing here yet — drag to throw a wave'); return; }
+  let found = false;
+  for (const p of act) found = measureAt(p, x, y, false) || found;
+  if (!found) onMiss(x, y);
+}
+// The last wave thrown with each color, for the Auto button.
+const lastThrow = COLORS.map(() => null);
+let autoThrow = false, autoWait = 0;
+function launch(x0, y0, x1, y1) {
+  // the drag sets direction and speed
+  let dx = x1 - x0, dy = y1 - y0; const L = Math.hypot(dx, dy) || 1;
+  const k = Math.min(K_MAX, 0.25 + L * 0.02);
+  if (scene === 'pair') { toast('In this scene, use Emit pair or Collide'); return; }
+  if (scene === 'level') {
+    const L = LV();
+    if (!L.pad) { toast(L.fire ? 'No throwing here: press Fire, and draw to change the odds' : 'No throwing here: hold the cloud and steer it'); return; }
+    [x0, y0] = lvPt(L.pad); level.throws++;
+    particles[0].clear();                                    // each throw is a fresh attempt
+  }
+  lastThrow[current] = { x: x0, y: y0, kx: k * dx / L, ky: k * dy / L, m: spin };
+  addWave(particles[current], x0, y0, k * dx / L, k * dy / L, PACKET_SIGMA, PACKET_SIGMA, spin);
+  swoosh(k, current);
+}
+// Holding = watching continuously (quantum Zeno effect).
+// The first moment of the hold is one real Born-rule look: "is it inside the detector?".
+// After that, looking again and again in the limit of infinitely frequent looks restricts the evolution
+// to the watched region: the Hamiltonian becomes P·H·P + Q·H·Q, which is exactly H with a hard wall along
+// the boundary of the region ("quantum Zeno dynamics", Facchi & Pascazio 2002). So while you hold, the edge
+// of your gaze acts as a ring-shaped wall: what's inside stays inside, what's outside can't get in.
+const zeno = { on: false, x: 0, y: 0 };
+function zenoTick(simDt) {
+  if (press && press.mode === 'pending' && scene !== 'pair' && performance.now() - press.t > 200) {
+    press.mode = 'zeno'; zeno.x = pointer.x; zeno.y = pointer.y;
+    historyEvent(() => { for (const p of particles) if (p.active) measureAt(p, zeno.x, zeno.y, true); });
+  }
+  const on = !!press && press.mode === 'zeno' && pointer.inside;
+  if (on !== zeno.on) { zeno.on = on; potentialDirty = true; }
+  if (!on) return;
+  // glide toward the cursor at a limited speed, so the wall pushes rather than slices
+  const dx = pointer.x - zeno.x, dy = pointer.y - zeno.y, d = Math.hypot(dx, dy), maxMove = 0.7 * simDt;
+  if (d > 1e-3) {
+    if (d > maxMove) { zeno.x += dx * maxMove / d; zeno.y += dy * maxMove / d; } else { zeno.x = pointer.x; zeno.y = pointer.y; }
+    potentialDirty = true;
+  }
+}
+// What each drawing tool paints: real potential V and absorption rate Γ (negative = gain).
+// The energy gate is a low, thick barrier: a wave with kinetic energy k²/2 above GATE_V rolls over it,
+// one below bounces back (thick enough that tunneling through it is rare).
+const GATE_V = 0.35;                                       // passes |k| > √(2·0.35) ≈ 0.84
+const BRUSH = {
+  wall:   { R: 2.5, V: WALL_V, G: 0,     col: '150,175,255' },
+  gate:   { R: 3,   V: GATE_V, G: 0,     col: '255,190,90' },
+  absorb: { R: 3.5, V: 0,      G: 0.5,   col: '190,120,255' },
+  amp:    { R: 3.5, V: 0,      G: -0.12, col: '110,255,160' },
+  erase:  { R: 7,   V: 0,      G: 0,     col: '255,140,140' },
+};
+function paint(xa, ya, xb, yb) {
+  const { R, V, G } = BRUSH[tool];
+  const n = Math.max(1, Math.ceil(Math.hypot(xb - xa, yb - ya) / 1));
+  for (let s = 0; s <= n; s++) {
+    const cx = xa + (xb - xa) * s / n, cy = ya + (yb - ya) * s / n;
+    for (let j = Math.max(0, Math.floor((cy - R) / DY)); j <= Math.min(NY - 1, Math.ceil((cy + R) / DY)); j++)
+      for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(NX - 1, Math.ceil(cx + R)); i++) {
+        const ddx = i + 0.5 - cx, ddy = (j + 0.5) * DY - cy;
+        if (ddx * ddx + ddy * ddy <= R * R) { Vwall[j * NX + i] = V; Gwall[j * NX + i] = G; }
+      }
+  }
+  wallsChanged();
+}
+
+// ---------------------------------------------------------------- audio: synth + microphone
+const MASTER_GAIN = 0.95;   // loud, with a compressor after it
+let AC = null, master = null, soundOn = true, humOn = true;   // humOn: the particles' music (the beat)
+function audioInit() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  AC = new A(); master = AC.createGain(); master.gain.value = soundOn ? MASTER_GAIN : 0;
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+  const delay = AC.createDelay(), fb = AC.createGain(), lp = AC.createBiquadFilter();
+  delay.delayTime.value = 0.27; fb.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 2400;
+  master.connect(comp); comp.connect(AC.destination);
+  master.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(comp);
+}
+const SCALE = [0, 2, 4, 7, 9];
+// ---- Sound: the particles make a song
+// Everything plays on one shared clock (128 BPM, 16 steps per bar), like a drum machine:
+//   cyan    = 808 kick   (a pitched boom)
+//   magenta = wobble bass (dubstep "wub": a growling bass whose filter wobbles in time)
+//   gold    = snare
+//   green   = hi-hat (crisp noise tick)
+//   orange  = chord stab (three detuned saws playing a minor chord)
+//   violet  = synth lead (a plucked square wave that arpeggiates)
+// How fast a particle moves picks its rhythm pattern (sparse → steady → busy), the direction it's heading picks the
+// note (a compass of notes), spin picks the wobble speed, position pans it, and Σ|ψ|² is its volume.
+// In the trap each beat samples an energy level n with probability P(n): a superposition wanders between notes and
+// patterns, and a measured energy plays one steady loop.
+let BPM = 128, STEP = 60 / BPM / 4;
+const TEMPO_MIN = 60, TEMPO_MAX = 200, TEMPO_PRESETS = [90, 110, 128, 140, 174];
+// Change tempo without a stumble: keep the current position in the bar, and let the new step length run from now on.
+function setTempo(v) {
+  v = Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, Math.round(v)));
+  if (v === BPM) return;
+  if (AC && songT0 !== null) {
+    const t = AC.currentTime, pos = (t - songT0) / STEP;     // where we are, in steps
+    STEP = 60 / v / 4; songT0 = t - pos * STEP;
+  } else STEP = 60 / v / 4;
+  BPM = v;
+  $('#tempoBtn').textContent = BPM + ' BPM';
+}
+const INSTR = ['kick', 'bass', 'snare', 'hat', 'stab', 'lead'];
+const PATTERNS = {
+  hat:   [[2, 6, 10, 14], [0, 2, 4, 6, 8, 10, 12, 14], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]],
+  stab:  [[0], [6, 14], [2, 6, 10, 14, 15]],
+  lead:  [[0, 6, 12], [0, 3, 6, 8, 11, 14], [0, 2, 4, 6, 8, 10, 12, 14]],
+  kick:  [[0, 8], [0, 4, 8, 12], [0, 3, 6, 8, 10, 11, 14]],
+  bass:  [[0], [0, 8], [0, 3, 6, 10, 12, 14]],
+  snare: [[8], [4, 12], [4, 12, 13, 14, 15]],
+};
+const MINOR_PENTA = [0, 3, 5, 7, 10];
+const degSemis = d => MINOR_PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5);
+let noiseBuf = null;
+// Snare: a burst of filtered noise (the wires) on top of a short pitch-dropping thump (the drum head).
+function snare(when, vol, pan = 0, tone = 190, out = master) {
+  if (!noiseBuf) {
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.4, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan;
+  dest.connect(out);
+  const n = AC.createBufferSource(), hp = AC.createBiquadFilter(), ng = AC.createGain();
+  n.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 1400;
+  ng.gain.setValueAtTime(vol, when); ng.gain.exponentialRampToValueAtTime(0.0001, when + 0.18);
+  n.connect(hp); hp.connect(ng); ng.connect(dest); n.start(when); n.stop(when + 0.2);
+  const o = AC.createOscillator(), og = AC.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(tone, when); o.frequency.exponentialRampToValueAtTime(tone * 0.6, when + 0.08);
+  og.gain.setValueAtTime(vol * 0.7, when); og.gain.exponentialRampToValueAtTime(0.0001, when + 0.1);
+  o.connect(og); og.connect(dest); o.start(when); o.stop(when + 0.12);
+}
+function kick(when, vol, pan = 0, freq = 52) {
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan;
+  dest.connect(master);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq * 3.2, when); o.frequency.exponentialRampToValueAtTime(freq, when + 0.07);
+  g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.55);
+  o.connect(g); g.connect(dest); o.start(when); o.stop(when + 0.6);
+  const c = AC.createOscillator(), cg = AC.createGain();               // the beater click
+  c.type = 'square'; c.frequency.value = 1800;
+  cg.gain.setValueAtTime(vol * 0.12, when); cg.gain.exponentialRampToValueAtTime(0.0001, when + 0.012);
+  c.connect(cg); cg.connect(dest); c.start(when); c.stop(when + 0.02);
+}
+function hat(when, vol, pan = 0, open = false) {
+  if (!noiseBuf) snare(when, 0.0001);             // makes sure the noise buffer exists
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan;
+  dest.connect(master);
+  const n = AC.createBufferSource(), hp = AC.createBiquadFilter(), g = AC.createGain(), len = open ? 0.25 : 0.05;
+  n.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.value = 7000;
+  g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  n.connect(hp); hp.connect(g); g.connect(dest); n.start(when); n.stop(when + len + 0.02);
+}
+function stab(when, vol, pan, root) {             // minor chord: root, minor third, fifth, octave
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan;
+  dest.connect(master);
+  const lp = AC.createBiquadFilter(), g = AC.createGain();
+  lp.type = 'lowpass'; lp.Q.value = 3;
+  lp.frequency.setValueAtTime(4000, when); lp.frequency.exponentialRampToValueAtTime(500, when + 0.25);
+  g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.32);
+  lp.connect(g); g.connect(dest);
+  for (const semi of [0, 3, 7, 12]) for (const det of [-9, 9]) {
+    const o = AC.createOscillator(); o.type = 'sawtooth';
+    o.frequency.value = root * Math.pow(2, semi / 12); o.detune.value = det;
+    const og = AC.createGain(); og.gain.value = 0.12; o.connect(og); og.connect(lp); o.start(when); o.stop(when + 0.35);
+  }
+}
+function lead(when, vol, pan, freq) {             // plucked square wave
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan;
+  dest.connect(master);
+  const o = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = 'square'; o.frequency.value = freq;
+  lp.type = 'lowpass'; lp.Q.value = 6;
+  lp.frequency.setValueAtTime(freq * 8, when); lp.frequency.exponentialRampToValueAtTime(freq * 1.5, when + 0.18);
+  g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.22);
+  o.connect(lp); lp.connect(g); g.connect(dest); o.start(when); o.stop(when + 0.25);
+}
+function wobbleBass(when, vol, pan, freq, dur, wobHz) {
+  const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
+  if (dest.pan) dest.pan.value = pan * 0.5;
+  dest.connect(master);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 9; lp.frequency.value = 500;
+  const lfo = AC.createOscillator(), depth = AC.createGain();
+  lfo.type = 'sine'; lfo.frequency.value = wobHz; depth.gain.value = 650;
+  lfo.connect(depth); depth.connect(lp.frequency);
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vol, when + 0.01);
+  g.gain.setValueAtTime(vol, when + Math.max(0.02, dur - 0.05)); g.gain.linearRampToValueAtTime(0, when + dur);
+  lp.connect(g); g.connect(dest);
+  const end = when + dur + 0.02;
+  [['sawtooth', 1, 0.5], ['square', 1.006, 0.35], ['sine', 0.5, 0.9]].forEach(([type, r, amp]) => {
+    const o = AC.createOscillator(), og = AC.createGain();
+    o.type = type; o.frequency.value = freq * r; og.gain.value = amp;
+    o.connect(og); og.connect(type === 'sine' ? g : lp); o.start(when); o.stop(end);
+  });
+  lfo.start(when); lfo.stop(end);
+}
+// Effects (finding a particle) in each color's instrument; y picks the note for pitched ones.
+// With no color (tb = -1: double-slit dots, a level win) it's a soft pentatonic chime.
+function note(y, vol, dur, oct = 0, tb = -1) {
+  if (!AC || !soundOn) return;
+  const t = AC.currentTime, idx = Math.max(0, Math.min(9, Math.floor((1 - y / LY) * 10))), semi = degSemis(idx) + 12 * oct;
+  if (tb < 0) {
+    const i = Math.max(0, Math.min(14, Math.floor((1 - y / LY) * 15)));
+    const f = 220 * Math.pow(2, (SCALE[i % 5] + 12 * (Math.floor(i / 5) + oct)) / 12);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  else if (tb === 2) snare(t, vol * 0.9, 0, 160 + 60 * (1 - y / LY) + 40 * oct);
+  else if (tb === 3) hat(t, vol * 0.6, 0, true);
+  else if (tb === 4) stab(t, vol * 0.7, 0, 110 * Math.pow(2, degSemis(idx % 5) / 12));
+  else if (tb === 5) lead(t, vol * 0.6, 0, 440 * Math.pow(2, semi / 12));
+  else if (tb === 1) wobbleBass(t, vol * 0.5, 0, 55 * Math.pow(2, semi / 12), 0.35, BPM / 60 * 4);
+  else kick(t, vol * 1.3, 0, 45 * Math.pow(2, Math.min(7, semi) / 12));
+}
+// Which way a particle is heading picks its note: right = root, then counterclockwise up the scale.
+function headingDegree(p) {
+  const o = p.obs, v = Math.hypot(o.vx, o.vy);
+  if (v < 0.06) return 0;
+  const [X0, Y0] = toScreen(p.mx, p.my), [X1, Y1] = toScreen(p.mx + o.vx * 10, p.my + o.vy * 10);
+  const ang = Math.atan2(-(Y1 - Y0), X1 - X0);                         // screen angle, up = +
+  return ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+}
+const seq = COLORS.map(() => null);      // per color: next step to schedule, and this beat's choices
+let songT0 = null;
+function beatChoices(p, d) {
+  const o = p.obs, speed = Math.sqrt(2 * Math.max(0, o.T));
+  if (scene === 'trap' && p.levels) {
+    const P = p.levels; let tot = 0, mean = 0; P.forEach((q, n) => { tot += q; mean += q * n; }); mean /= tot || 1;
+    if (d.nref === null || Math.abs(mean - d.nref) > 12) d.nref = Math.round(mean);
+    let u = Math.random() * tot, n = 0; for (; n < P.length - 1; n++) { u -= P[n]; if (u <= 0) break; }
+    const rel = n - d.nref;
+    return { lvl: Math.max(0, Math.min(2, 1 + Math.round(rel / 4))), deg: ((rel % 8) + 8) % 8 };
+  }
+  d.nref = null;
+  return { lvl: speed < 0.5 ? 0 : speed < 0.9 ? 1 : 2, deg: headingDegree(p) };
+}
+function updateVoices() {
+  if (!AC) return;
+  const t = AC.currentTime;
+  if (songT0 === null) songT0 = t;
+  const horizon = Math.floor((t + 0.35 - songT0) / STEP), nowStep = Math.ceil((t - songT0) / STEP);
+  particles.forEach((p, i) => {
+    const live = humOn && soundOn && !paused && p.active && p.obs && scene !== 'pair' && scene !== 'slit';
+    if (!live) { seq[i] = null; return; }
+    const d = seq[i] || (seq[i] = { step: nowStep, nref: null, ch: null });
+    if (d.step > horizon + 1) d.step = nowStep;                 // the tempo just slowed down: re-sync
+    const [X] = toScreen(p.mx, p.my), pan = Math.max(-1, Math.min(1, (X / W) * 2 - 1)) * 0.8, amt = Math.min(1, p.norm);
+    for (; d.step < horizon; d.step++) {
+      const s = d.step % 16, when = songT0 + d.step * STEP;
+      if (s % 4 === 0 || !d.ch) d.ch = beatChoices(p, d);              // choices refresh every beat
+      const pat = PATTERNS[INSTR[i]][d.ch.lvl];
+      if (!pat.includes(s)) continue;
+      if (when < t - 0.01) continue;                                    // too late to play this one
+      (d.hits || (d.hits = [])).push(when); if (d.hits.length > 24) d.hits.shift();
+      const semi = degSemis(d.ch.deg);
+      if (i === 2) snare(when, 0.24 * amt, pan, 190);
+      else if (i === 0) kick(when, 0.6 * amt, pan, 45 * Math.pow(2, Math.min(7, semi) / 12));
+      else if (i === 3) hat(when, (s % 4 === 2 ? 0.13 : 0.08) * amt, pan, d.ch.deg >= 1 && d.ch.deg <= 3 && s % 4 === 2);   // heading upward opens the off-beat hats
+      else if (i === 4) stab(when, 0.16 * amt, pan, 110 * Math.pow(2, semi / 12));
+      else if (i === 5) {
+        const arp = [0, 2, 4, 2][(d.step >> 1) % 4] * (p.obs.L < -0.25 ? -1 : 1);   // spin flips the arpeggio
+        lead(when, 0.16 * amt, pan, 220 * Math.pow(2, degSemis(d.ch.deg + 5 + arp) / 12));
+      }
+      else {
+        const nextIdx = pat.find(q => q > s), gap = ((nextIdx === undefined ? pat[0] + 16 : nextIdx) - s) * STEP;
+        const spin = p.obs.L, wob = BPM / 60 * (spin > 0.25 ? 4 : spin < -0.25 ? 1 : 2);   // 1/16, 1/4 or 1/8 wobbles
+        wobbleBass(when, 0.24 * amt, pan, 55 * Math.pow(2, degSemis(d.ch.deg) / 12), Math.min(gap, 4 * STEP * 2), wob);
+      }
+    }
+  });
+}
+
+function swoosh(k, tb = 0) {
+  if (!AC || !soundOn) return;
+  const t = AC.currentTime;
+  if (tb >= 3) {                                   // new colors: a short taste of their own sound
+    if (tb === 3) hat(t, 0.08, 0, true); else if (tb === 4) stab(t, 0.08, 0, 110); else lead(t, 0.07, 0, 330 + 200 * k);
+    return;
+  }
+  if (tb === 2 || tb === 0) {                       // a noise sweep: brush for the snare, riser for the kick
+    if (tb === 2) snare(t + 0.3, 0.05);
+    if (!noiseBuf) snare(t, 0.0001);                // makes sure the noise buffer exists
+    const n = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+    n.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = tb === 0 ? 4 : 1.5;
+    bp.frequency.setValueAtTime(tb === 0 ? 300 : 800, t); bp.frequency.exponentialRampToValueAtTime((tb === 0 ? 1500 : 2500) + 3000 * k, t + 0.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    n.connect(bp); bp.connect(g); g.connect(master); n.start(t); n.stop(t + 0.36);
+    return;
+  }
+  wobbleBass(t, 0.08, 0, 55 * (1 + k), 0.3, BPM / 60 * 4);    // magenta: a quick "wub"
+}
+function thud() {
+  if (!AC || !soundOn) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.2);
+  g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35);
+}
+
+let mic = null, micLevel = 0, micAvg = 0.01, clapCool = 0;
+async function toggleMic() {
+  audioInit();
+  if (mic) { mic.stream.getTracks().forEach(t => t.stop()); mic = null; noiseAmp = 0; potentialDirty = true; syncButtons(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    mic = { stream, an, buf: new Float32Array(an.fftSize) };
+    toast('Mic on: make some noise to shake the clouds. Clap to collapse them!');
+  } catch (err) { toast('Microphone unavailable (it needs permission and https or localhost)'); }
+  syncButtons();
+}
+function updateMic(dt) {
+  if (!mic) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let s = 0; for (const v of mic.buf) s += v * v;
+  const rms = Math.sqrt(s / mic.buf.length);
+  micLevel += (rms - micLevel) * Math.min(1, dt * 12);
+  clapCool -= dt;
+  if (rms > 0.16 && rms > 5 * micAvg && clapCool <= 0) {
+    clapCool = 0.8;
+    if (particles.some(p => p.active)) { observeAll(); toast('The noise "observed" everything!'); }
+  }
+  micAvg += (rms - micAvg) * Math.min(1, dt * 0.8);
+  noiseAmp = Math.min(1.2, Math.max(0, micLevel - 0.012) * 9);
+  $('#micBtn .lvl').style.setProperty('--l', Math.min(100, micLevel * 600) + '%');
+}
+
+// ---------------------------------------------------------------- save & share
+// A setup code is: version, scene, forces, run-length-encoded wall edits, then the logged waves (positions as
+// fractions of the box so the code also works on a screen with a different shape), all base64url-encoded.
+// It only uses characters that survive in a link's #fragment.
+if (!window.QF_SHARE_BASE && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
+  window.QF_SHARE_BASE = 'https://scitsy.itch.io/quantum-field';
+}
+const SHARE_BASE = window.QF_SHARE_BASE || (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : '');
+function b64url(bytes) {
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64url(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '=';
+  return Uint8Array.from(atob(str), c => c.charCodeAt(0));
+}
+function encodeSetup() {
+  const out = [5, SCENES.indexOf(scene), forces, BPM - TEMPO_MIN];
+  const varint = v => { while (v >= 128) { out.push((v & 127) | 128); v = Math.floor(v / 128); } out.push(v); };
+  const u16 = v => { v = Math.max(0, Math.min(65535, Math.round(v))); out.push(v & 255, v >> 8); };
+  // cell codes: 0 empty, 1 wall, 2 tunneling barrier, 3 unchanged from the scene, 4 gate, 5 absorber, 6 amplifier
+  const q = (V, G) => G > 0 ? 5 : G < 0 ? 6 : V <= 0 ? 0 : V >= 3 ? 1 : V < 0.5 ? 4 : 2;
+  const cell = k => q(Vwall[k], Gwall[k]) === q(sceneWalls[k], 0) ? 3 : q(Vwall[k], Gwall[k]);
+  const runs = []; let cur = cell(0), len = 0;
+  for (let k = 0; k < N; k++) { const v = cell(k); if (v === cur) len++; else { runs.push([cur, len]); cur = v; len = 1; } }
+  runs.push([cur, len]);
+  varint(runs.length); for (const [v, l] of runs) { out.push(v); varint(l); }
+  const waves = waveLog.slice(-60); varint(waves.length);
+  for (const w of waves) {
+    out.push(w.p | ((w.m + 4) << 3));
+    u16(w.x / LX * 65535); u16(w.y / LY * 65535); u16(w.kx * 10000 + 32768); u16(w.ky * 10000 + 32768);
+    out.push(Math.min(255, Math.round(w.sx * 10)), Math.min(255, Math.round(w.sy * 10)));
+  }
+  return 'q' + b64url(out);
+}
+function decodeSetup(text) {
+  const code = text.trim().replace(/^.*#/, '');
+  if (!/^q[A-Za-z0-9_-]+$/.test(code)) throw new Error('That doesn\'t look like a setup code. Codes start with "q".');
+  const b = unb64url(code.slice(1)); let i = 0;
+  const byte = () => { if (i >= b.length) throw new Error('This code is cut off. Copy the whole thing and try again.'); return b[i++]; };
+  const varint = () => { let v = 0, mul = 1, c; do { c = byte(); v += (c & 127) * mul; mul *= 128; } while (c & 128); return v; };
+  const u16 = () => byte() | (byte() << 8);
+  const ver = byte();
+  if (ver < 2 || ver > 5) throw new Error('This code was made by a different version of the app.');
+  const pBits = ver >= 4 ? 3 : 2;           // v4 has six colors
+  const sceneName = SCENES[byte()]; if (!sceneName) throw new Error('This code names a scene that doesn\'t exist.');
+  const f = byte() % 3, tempo = ver >= 5 ? byte() + TEMPO_MIN : null;
+  const walls = new Float64Array(N).fill(NaN), gains = new Float64Array(N);
+  const V = [0, WALL_V, 0.9, NaN, GATE_V, 0, 0], G = [0, 0, 0, 0, 0, BRUSH.absorb.G, BRUSH.amp.G];
+  for (let r = varint(), k = 0; r > 0; r--) {
+    const v = byte(), l = varint(), a = Math.min(N, k), b = Math.min(N, k + l);
+    walls.fill(v < 7 ? V[v] : NaN, a, b); gains.fill(v < 7 ? G[v] : 0, a, b); k += l;
+  }
+  const waves = [];
+  for (let n = varint(); n > 0; n--) {
+    const pm = byte();
+    waves.push({ p: Math.min(COLORS.length - 1, pm & ((1 << pBits) - 1)), m: Math.max(-2, Math.min(2, (pm >> pBits) - 4)), x: u16() / 65535 * LX, y: u16() / 65535 * LY,
+      kx: (u16() - 32768) / 10000, ky: (u16() - 32768) / 10000, sx: Math.max(1, byte() / 10), sy: Math.max(1, byte() / 10) });
+  }
+  return { scene: sceneName, forces: f, tempo, walls, gains, waves };
+}
+function openShare() {
+  const code = encodeSetup();
+  $('#shareCode').value = code; $('#copyMsg').textContent = ''; $('#loadMsg').textContent = '';
+  $('#copyLink').style.display = SHARE_BASE ? '' : 'none';
+  $('#share').classList.add('show');
+}
+function copyText(text, el) {
+  const done = () => { $('#copyMsg').textContent = 'Copied'; };
+  const fallback = () => { el.focus(); el.select(); $('#copyMsg').textContent = 'Selected: press Ctrl+C (or long-press → Copy)'; };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (err) { fallback(); }
+}
+$('#shareBtn').onclick = openShare;
+$('#shareClose').onclick = () => $('#share').classList.remove('show');
+$('#share').onclick = e => { if (e.target.id === 'share') $('#share').classList.remove('show'); };
+$('#copyCode').onclick = () => copyText($('#shareCode').value, $('#shareCode'));
+$('#copyLink').onclick = () => { const t = SHARE_BASE + '#' + $('#shareCode').value; $('#shareCode').value = t; copyText(t, $('#shareCode')); };
+$('#loadBtn').onclick = () => {
+  try {
+    const d = decodeSetup($('#loadCode').value);
+    setScene(d.scene, d);
+    $('#share').classList.remove('show'); $('#loadCode').value = '';
+    toast('Setup loaded');
+  } catch (err) { $('#loadMsg').textContent = err.message || 'That code couldn\'t be read. Check it was copied completely.'; }
+};
+
+// ---------------------------------------------------------------- UI wiring
+let paused = false, showMeter = true, spin = 0;
+const SPIN_LABEL = { 0: 'Spin: off', 1: 'Spin: ↻', '-1': 'Spin: ↺' };   // screen y points down, so +ħ looks clockwise
+const FORCE_LABEL = ['Forces: off', 'Forces: push', 'Forces: pull'];
+function syncButtons() {
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', +b.dataset.p === current));
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+  $('#drawSel').value = tool === 'play' ? '' : tool; $('#drawSel').classList.toggle('on', tool !== 'play');
+  $('#phaseBtn').classList.toggle('on', phaseView);
+  $('#micBtn').classList.toggle('on', !!mic);
+  $('#soundBtn').classList.toggle('on', soundOn);
+  $('#soundBtn').textContent = !soundOn ? 'Sound: off' : humOn ? 'Sound: all' : 'Sound: effects';
+  $('#pauseBtn').classList.toggle('on', paused); $('#pauseBtn').textContent = paused ? 'Play' : 'Pause';
+  $('#rewindBtn').classList.toggle('on', tl.rewinding);
+  $('#speedBtn').textContent = ['¼×', '½×', '1×', '2×'][speedIdx]; $('#speedBtn').classList.toggle('on', speedIdx !== 2);
+  for (const id of ['#rewindBtn', '#timeSlider']) $(id).disabled = !timeAllowed();
+  $('#autoBtn').classList.toggle('on', exp.auto);
+  $('#peekBtn').classList.toggle('on', exp.watch);
+  $('#meterBtn').classList.toggle('on', showMeter);
+  $('#view3dBtn').classList.toggle('on', view3D);
+  $('#repeatBtn').classList.toggle('on', autoThrow);
+  $('#nextBtn').classList.toggle('on', scene === 'level' && level.won);
+  $('#prevBtn').disabled = level.idx === 0; $('#nextBtn').disabled = level.idx === LEVELS.length - 1;
+  $('#spinBtn').textContent = SPIN_LABEL[spin]; $('#spinBtn').classList.toggle('on', spin !== 0);
+  $('#forceBtn').textContent = FORCE_LABEL[forces]; $('#forceBtn').classList.toggle('on', forces !== 0);
+}
+function setTool(t) { if (scene === 'pair' && t !== 'play') return; tool = t; syncButtons(); updateHint(); }
+let toastTimer = 0;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 2600); }
+function updateHint() {
+  const h = $('#hint');
+  if (tool === 'wall') h.innerHTML = '<b>Draw</b> walls. Waves bounce off them.';
+  else if (tool === 'gate') h.innerHTML = '<b>Energy gate</b>: fast waves roll over it, slow ones bounce back.';
+  else if (tool === 'absorb') h.innerHTML = '<b>Absorber</b>: soaks up any wave that enters it.';
+  else if (tool === 'amp') h.innerHTML = '<b>Amplifier</b>: makes the path through it more likely.';
+  else if (tool === 'erase') h.innerHTML = '<b>Drag</b> to erase walls and materials.';
+  else if (scene === 'slit') h.innerHTML = 'One particle at a time… <b>where do they land?</b> Then try <b>Peek at slits</b>.';
+  else if (scene === 'tunnel') h.innerHTML = 'The wall is too high to climb, yet some of the wave <b>leaks through</b>. Press <b>Fire</b>.';
+  else if (scene === 'trap') h.innerHTML = 'A quantum bowl. One cyan particle sits on <b>both sides at once</b>. Try <b>Measure energy</b>.';
+  else if (scene === 'level') h.innerHTML = `<b>Level ${level.idx + 1}/${LEVELS.length} · ${LV().name}</b> ${levelDone[level.idx] ? '✓ ' : ''}· ${LV().text}`;
+  else if (scene === 'pair') h.innerHTML = '<b>Tap a wire</b> to find one particle, and watch what happens to the other.';
+  else h.innerHTML = '<b>Drag</b> to throw a wave · <b>Click</b> to look · <b>Hold</b> to keep watching';
+}
+document.querySelectorAll('.sw').forEach(b => b.onclick = () => { current = +b.dataset.p; syncButtons(); });
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('#drawSel').onchange = e => { setTool(e.target.value || 'play'); e.target.blur(); };
+$('#observeBtn').onclick = () => { audioInit(); observeAll(); };
+$('#clearBtn').onclick = clearAll;
+function clearAll() { historyEvent(clearAllNow); }
+function clearAllNow() {
+  for (const p of particles) p.clear();
+  waveLog.length = 0; pair.active = false;
+  marks.length = 0; exp.hits.length = 0; exp.hist.fill(0); exp.queue.length = 0; exp.running = false; exp.readout = null;
+}
+$('#scene').onchange = e => { setScene(e.target.value); e.target.blur(); };
+$('#fireBtn').onclick = () => { audioInit(); historyEvent(() => { if (scene === 'level' && LV().fire) { LV().fire(); swoosh(0.9); } else fire(); }); };
+$('#prevBtn').onclick = () => gotoLevel(level.idx - 1);
+$('#nextBtn').onclick = () => gotoLevel(level.idx + 1);
+$('#restartBtn').onclick = () => {
+  if (scene !== 'level') return;
+  const keepV = Vwall.slice(), keepG = Gwall.slice();            // keep what you drew; just reset the particle
+  for (const p of particles) p.clear();
+  level.throws = 0; level.won = false; level.best = 0; marks.length = 0;
+  if (LV().start) LV().start();
+  Vwall.set(keepV); Gwall.set(keepG); syncButtons(); tlReset();
+};
+$('#autoBtn').onclick = () => { exp.auto = !exp.auto; exp.wait = 0; syncButtons(); };
+$('#moreBtn').onclick = () => { audioInit(); addHundred(); };
+$('#peekBtn').onclick = () => {
+  exp.watch = !exp.watch; exp.hits.length = 0; exp.hist.fill(0); exp.queue.length = 0;
+  toast(exp.watch ? 'Detectors on the slits: now we know which slit each particle used' : 'Detectors off: nobody knows which slit');
+  syncButtons();
+};
+$('#phaseBtn').onclick = () => { phaseView = !phaseView; syncButtons(); };
+$('#meterBtn').onclick = () => { showMeter = !showMeter; syncButtons(); };
+$('#view3dBtn').onclick = () => { view3D = !view3D; layout(); syncButtons(); };
+$('#repeatBtn').onclick = () => {
+  autoThrow = !autoThrow; autoWait = 0.4; syncButtons();
+  if (autoThrow && !lastThrow[current]) toast('Auto is on: throw a wave and it will come back each time it fades away');
+};
+$('#spinBtn').onclick = () => { spin = spin === 0 ? 1 : spin === 1 ? -1 : 0; syncButtons(); };
+$('#forceBtn').onclick = () => {
+  forces = (forces + 1) % 3; forcesDirty = true; syncButtons();
+  if (forces) toast(forces === 1 ? 'Different colors now push each other away' : 'Different colors now pull on each other');
+};
+$('#energyBtn').onclick = () => { audioInit(); let any = false; historyEvent(() => { for (const p of particles) if (p.active) { measureEnergy(p); any = true; } }); if (!any) toast('Nothing in the trap. Drag to throw a wave in.'); };
+$('#emitBtn').onclick = () => { audioInit(); marks.length = 0; emitPair(); };
+$('#collideBtn').onclick = () => { audioInit(); marks.length = 0; collidePair(); };
+$('#micBtn').onclick = toggleMic;
+// Sound: all (effects + the waves' hum) → effects only → off
+$('#tempoDown').onclick = () => setTempo(BPM - 2);
+$('#tempoUp').onclick = () => setTempo(BPM + 2);
+$('#tempoBtn').onclick = () => setTempo(TEMPO_PRESETS.find(v => v > BPM) || TEMPO_PRESETS[0]);
+$('#soundBtn').onclick = () => {
+  audioInit();
+  if (soundOn && humOn) humOn = false; else if (soundOn) soundOn = false; else { soundOn = true; humOn = true; }
+  if (master) master.gain.value = soundOn ? MASTER_GAIN : 0; syncButtons();
+};
+$('#pauseBtn').onclick = () => { paused = !paused; tl.rewinding = false; syncButtons(); };
+$('#rewindBtn').onclick = () => {
+  if (!timeAllowed()) return;
+  tl.rewinding = !tl.rewinding; if (tl.rewinding) paused = false; syncButtons();
+};
+$('#speedBtn').onclick = () => { speedIdx = (speedIdx + 1) % SPEEDS.length; syncButtons(); };
+$('#timeSlider').addEventListener('input', e => {
+  if (!timeAllowed()) return;
+  paused = true; tl.rewinding = false; syncButtons();
+  tl.seekTo = +e.target.value;           // done in the frame loop, at most once per frame
+});
+let sliderBusy = false;
+$('#timeSlider').addEventListener('pointerdown', () => { sliderBusy = true; });
+addEventListener('pointerup', () => { sliderBusy = false; });
+// Keep the timeline slider in step with the simulation: it spans the recorded history.
+function updateTimeline() {
+  if (sliderBusy) return;
+  const el = $('#timeSlider'), lo = tl.snaps.length ? tl.snaps[0].t : 0;
+  el.min = lo; el.max = Math.max(lo + DT, tl.max); el.value = tl.t;
+}
+$('#helpBtn').onclick = () => $('#help').classList.add('show');
+$('#helpClose').onclick = () => $('#help').classList.remove('show');
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('show'); };
+document.querySelectorAll('#bar button').forEach(b => b.addEventListener('click', () => b.blur()));
+addEventListener('keydown', e => {
+  if (/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { e.preventDefault(); audioInit(); observeAll(); }
+  else if (k >= '1' && k <= '6') { if (!(scene === 'level' && k !== '1')) { current = +k - 1; syncButtons(); } }
+  else if (k === 'w') setTool('wall'); else if (k === 'e') setTool('erase');
+  else if (k === 'q' || k === 'escape') { setTool('play'); document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); }
+  else if (k === 'v') $('#spinBtn').click(); else if (k === 'g') $('#forceBtn').click(); else if (k === 'n') $('#meterBtn').click();
+  else if (k === 'a') $('#repeatBtn').click();
+  else if (k === 'r') $('#restartBtn').click();
+  else if (k === 'b') $('#rewindBtn').click();
+  else if (k === ',') setTempo(BPM - 2); else if (k === '.') setTempo(BPM + 2);
+  else if (k === 'd') $('#view3dBtn').click();
+  else if (k === '[') { speedIdx = Math.max(0, speedIdx - 1); syncButtons(); }
+  else if (k === ']') { speedIdx = Math.min(SPEEDS.length - 1, speedIdx + 1); syncButtons(); }
+  else if (k === 'f') { audioInit(); fire(); } else if (k === 'p') $('#phaseBtn').click();
+  else if (k === 'm') toggleMic(); else if (k === 's') $('#soundBtn').click(); else if (k === 'k') $('#pauseBtn').click();
+  else if (k === 'c') clearAll(); else if (k === 'h' || k === '?') $('#help').classList.toggle('show');
+});
+addEventListener('resize', layout);
+
+// ---------------------------------------------------------------- main loop
+let last = performance.now(), acc = 0, stepCost = 2, frameNo = 0;   // stepCost: ms per particle-step, measured
+const perf = { render: 0, frame: 0 };
+function frame(now) {
+  // the first frame's timestamp can be a little earlier than `last` was taken, so never let dt go negative
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  updateMic(dt);
+  if (noiseAmp > 0.01 || noiseWasOn) potentialDirty = true;
+
+  if (!paused) {
+    slowmo = Math.max(0, slowmo - dt / 1.8);
+    const timeScale = 1 - 0.85 * Math.min(1, slowmo * 1.4);
+    const boost = exp.mode === 'slit' && exp.auto ? 2.6 : 1;
+    acc += dt * SIM_SPEED * timeScale * boost * SPEEDS[speedIdx];
+    const act = scene === 'pair' ? [] : particles.filter(p => p.active);
+    const budget = scene === 'pair' ? 8 : Math.max(1, Math.floor(14 / (stepCost * Math.max(1, act.length))));
+    if (!tl.rewinding) zenoTick(dt * SIM_SPEED * timeScale * SPEEDS[speedIdx]);
+    let steps = Math.floor(acc / DT);
+    if (steps > budget) { steps = budget; acc = 0; } else acc -= steps * DT;
+    if (potentialDirty) rebuildPotential();
+    if ((forces || forcesDirty) && (forcesDirty || frameNo % 2 === 0)) { updateForces(); forcesDirty = false; }
+    if (scene === 'pair' && pair.active) for (let s = 0; s < steps; s++) pairStep();
+    if (tl.rewinding) {
+      let s = 0;
+      for (; s < steps; s++) if (!tlStepBack()) break;
+      if (s < steps) { tl.rewinding = false; paused = true; syncButtons(); toast('Start of the recorded history'); }
+      steps = 0;
+    } else if (steps > 0 && timeAllowed() && tl.t < tl.max - 1e-6) tlBranch();
+    if (steps > 0 && act.length) {
+      const t0 = performance.now();
+      for (let s = 0; s < steps; s++) {
+        for (const p of act) step(p);
+        simTime += DT; exp.t += DT; tl.t += DT; tl.max = Math.max(tl.max, tl.t);
+        if (tl.t - tl.lastSnap >= SNAP_EVERY - 1e-6) tlSnap();
+        if (exp.watch && exp.running && !exp.watched && exp.t >= exp.tWatch) whichPath();
+      }
+      stepCost = 0.9 * stepCost + 0.1 * (performance.now() - t0) / (steps * act.length);
+      // Gain can push Σ|ψ|² past 1. A particle can't be more than certainly here, so scale back down:
+      // the amplified path ends up more likely than the others, rather than creating extra particles.
+      if (hasGain) for (const p of act) { const s2 = p.sumSq(); if (s2 > 1) p.scale(1 / Math.sqrt(s2)); }
+    } else { simTime += steps * DT; exp.t += steps * DT; tl.t += steps * DT; tl.max = Math.max(tl.max, tl.t); }
+  }
+  if (tl.seekTo !== null) { tlSeek(tl.seekTo); tl.seekTo = null; }
+  updateTimeline();
+  updateExperiment(paused ? 0 : dt);
+  if (scene === 'level') checkLevel();
+  // energy meter: refresh one particle every few frames (each needs its own FFT)
+  frameNo++;
+  const hum = AC && soundOn && humOn;
+  if ((showMeter || hum) && scene !== 'pair' && frameNo % 4 === 0) {
+    const act = particles.filter(p => p.active);
+    if (act.length) {
+      const p = act[(frameNo / 4) % act.length | 0];
+      measureObservables(p);
+      if (scene === 'trap' && frameNo % 12 === 0) trapLevels(p);
+    }
+  }
+  if (frameNo % 4 === 2) updateVoices();
+  for (const g of rings) g.t += dt;
+  for (let i = rings.length - 1; i >= 0; i--) if (rings[i].t > 1.5) rings.splice(i, 1);
+  for (const m of marks) m.t += dt;
+  for (const h of exp.hits) h.t += dt;
+
+  // Auto: once the selected particle has faded away or left the box, throw its last wave again.
+  if (autoThrow && !paused && scene !== 'pair') {
+    const p = particles[current], L = lastThrow[current];
+    if (p.active || !L) autoWait = 0.4;
+    else if (!tl.rewinding && (autoWait -= dt) <= 0) { historyEvent(() => addWave(p, L.x, L.y, L.kx, L.ky, PACKET_SIGMA, PACKET_SIGMA, L.m)); swoosh(Math.hypot(L.kx, L.ky), current); autoWait = 0.4; }
+  }
+  const tr = performance.now();
+  render(now);
+  perf.render = 0.9 * perf.render + 0.1 * (performance.now() - tr);
+  perf.frame = 0.9 * perf.frame + 0.1 * (performance.now() - now);
+  requestAnimationFrame(frame);
+}
+
+layout();
+{
+  let loaded = false;
+  if (/^#q[A-Za-z0-9_-]+$/.test(location.hash)) {
+    try { const d = decodeSetup(location.hash); setScene(d.scene, d); loaded = true; setTimeout(() => toast('Shared setup loaded'), 300); }
+    catch (err) { setTimeout(() => toast(err.message), 300); }
+  }
+  if (!loaded) setScene('free');
+}
+syncButtons();
+requestAnimationFrame(frame);
+// Exposed for tinkering from the dev console.
+window.QF = { seq,  get AC() { return AC; }, toScreen, toPhys, tl, tlStepBack, tlSeek, tlSnap, stepBack, historyEvent, get speed() { return SPEEDS[speedIdx]; }, BRUSH, gotoLevel, goalProb, LEVELS, lvPt, rebuild: rebuildPotential, hasGain: () => hasGain, matCounts: () => { const c = { wall: 0, gate: 0, absorb: 0, amp: 0 }; for (let k = 0; k < N; k++) { if (Gwall[k] > 0) c.absorb++; else if (Gwall[k] < 0) c.amp++; else if (Vwall[k] >= 3) c.wall++; else if (Vwall[k] > 0) c.gate++; } return c; }, pair, pairStep, encodeSetup, decodeSetup, measureEnergy, trapLevels, measureObservables, updateForces, get forces() { return forces; }, set forces(v) { forces = v; forcesDirty = true; }, waveLog, zeno, particles, step, measureAt, observeAll, addPacket, setScene, exp, perf, get DY() { return DY; }, get stepCost() { return stepCost; } };
+</script>
+</body>
+</html>
