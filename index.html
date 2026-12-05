@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Quantum Field</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070c1c'/%3E%3Cpath d='M8 40 Q20 22 32 40 T56 40' fill='none' stroke='%23ffcb55' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='22' r='11' fill='%235fe0ff' opacity='0.28'/%3E%3Ccircle cx='44' cy='22' r='6' fill='%235fe0ff'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #04060d;
@@ -31,8 +32,8 @@
     background: rgba(10, 14, 30, .8); border: 1px solid var(--line); font-size: 14px; opacity: 0; pointer-events: none;
     transition: opacity .35s; text-align: center; max-width: calc(100vw - 32px); }
 
-  #bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px;
-    justify-content: center; align-items: center; max-width: calc(100vw - 24px); }
+  #bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: none; display: flex; flex-wrap: wrap; gap: 6px;
+    justify-content: center; align-items: center; max-width: none; }
   .grp { display: flex; gap: 3px; padding: 4px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); align-items: center; }
   button, select { font: inherit; color: var(--text); background: transparent; border: 0; border-radius: 8px; padding: 6px 10px;
@@ -207,12 +208,10 @@
     <li><b>Share</b> gives you a code (or link) that rebuilds your walls and waves for someone else.</li>
     <li><b>Sound</b>: the particles make a song together, all locked to one beat. Cyan is an 808 kick, magenta a dubstep wobble bass,
       gold a snare, green a hi-hat, orange a chord stab and violet a synth lead. <b>Speed</b> picks the rhythm (slow = sparse, fast = busy), <b>direction</b> picks the note (right is the root note;
-      turn counterclockwise to climb the scale), <b>spin</b> changes how fast the bass wobbles. In the trap, a particle spread over
+      turn counterclockwise to climb the scale), <b>spin</b> changes how fast the bass wobbles, and the sound pans left and right with the cloud. In the trap, a particle spread over
       several energy levels wanders between notes; measure its energy and it settles into one loop.
       <b>−</b> / <b>+</b> (or <span class="k">,</span> <span class="k">.</span>) change the tempo; tap the BPM to jump between styles
-      (90 hip-hop, 110, 128 techno, 140 dubstep, 174 drum &amp; bass). Shared setups remember the tempo.</li> Higher energy means a higher note, the sound pans left and right with the cloud,
-      and a spinning particle wobbles. In the <b>Harmonic trap</b> you hear the energy levels themselves: a particle spread over
-      several levels plays a chord, and <b>Measure energy</b> collapses it to one pure note. The button cycles all sound, effects only, off.</li>
+      (90 hip-hop, 110, 128 techno, 140 dubstep, 174 drum &amp; bass). Shared setups remember the tempo. The button cycles all sound, effects only, or off.</li>
     <li><b>Mic</b>: noise shakes the clouds (the environment disturbing them). A loud clap collapses everything.</li>
   </ul>
 
@@ -2207,6 +2206,9 @@ function updateMic(dt) {
 // A setup code is: version, scene, forces, run-length-encoded wall edits, then the logged waves (positions as
 // fractions of the box so the code also works on a screen with a different shape), all base64url-encoded.
 // It only uses characters that survive in a link's #fragment.
+if (!window.QF_SHARE_BASE && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
+  window.QF_SHARE_BASE = 'https://scitsy.itch.io/quantum-field';
+}
 const SHARE_BASE = window.QF_SHARE_BASE || (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : '');
 function b64url(bytes) {
   let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
