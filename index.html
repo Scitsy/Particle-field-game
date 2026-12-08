@@ -1961,6 +1961,7 @@ let BPM = 128, STEP = 60 / BPM / 4;
 const TEMPO_MIN = 60, TEMPO_MAX = 200, TEMPO_PRESETS = [90, 110, 128, 140, 174];
 // Change tempo without a stumble: keep the current position in the bar, and let the new step length run from now on.
 function setTempo(v) {
+  if (!Number.isFinite(+v)) return;                         // NaN would poison STEP and every scheduled note
   v = Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, Math.round(v)));
   if (v === BPM) return;
   if (AC && songT0 !== null) {

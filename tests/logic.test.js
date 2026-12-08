@@ -92,7 +92,7 @@ test('tempo stays within 60–200 BPM from buttons, keys, presets and code', () 
   assert.equal(g.get('BPM'), 200); assert.equal(g.$('#tempoBtn').textContent, '200 BPM');
   for (let i = 0; i < 100; i++) g.key(',');
   assert.equal(g.get('BPM'), 60);
-  for (const [v, want] of [[1000, 200], [-5, 60], [127.6, 128]]) {
+  for (const [v, want] of [[1000, 200], [-5, 60], [127.6, 128], [NaN, 128]]) {
     g.eval(`setTempo(128); setTempo(${v})`);
     assert.equal(g.get('BPM'), want, `setTempo(${v})`);
   }
