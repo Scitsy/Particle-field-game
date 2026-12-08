@@ -1441,11 +1441,33 @@ function renderField() {
   fctx.putImageData(fimg, 0, 0);
 }
 
+// The pixel pass above is the costliest part of a frame, and while paused (or on a frame with no simulation
+// step) its result can't have changed unless something touched ψ. Rather than track every place that does,
+// compare a weighted checksum of each wavefunction (plus the view settings it depends on) with last time's.
+const SIG_W = new Float64Array(N);       // fixed pseudo-random weights, so no real change can cancel out
+{ let s = 1; for (let k = 0; k < N; k++) { s = s * 16807 % 2147483647; SIG_W[k] = s / 2147483647 - 0.5; } }
+const fieldSig = new Float64Array(4 + 2 * COLORS.length).fill(NaN), sigNow = new Float64Array(fieldSig.length);
+let fieldStale = true;                   // set when the simulation stepped: then there is nothing to compare
+function fieldNeedsRender() {
+  if (fieldStale) { fieldStale = false; fieldSig[0] = NaN; return true; }
+  sigNow[0] = phaseView ? 1 : 0; sigNow[1] = SCENES.indexOf(scene); sigNow[2] = exp.running ? 1 : 0; sigNow[3] = exp.splitX;
+  for (let q = 0; q < particles.length; q++) {
+    const p = particles[q], re = p.re, im = p.im;
+    let a = Infinity, b = Infinity;
+    if (p.active) { a = 0; b = 0; for (let k = 0; k < N; k++) { a += re[k] * SIG_W[k]; b += im[k] * SIG_W[k]; } }
+    sigNow[4 + 2 * q] = a; sigNow[5 + 2 * q] = b;
+  }
+  let same = true;
+  for (let i = 0; i < sigNow.length; i++) if (sigNow[i] !== fieldSig[i]) { same = false; break; }
+  if (!same) fieldSig.set(sigNow);
+  return !same;
+}
+
 function render(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.drawImage(bgCv, 0, 0);
-  if (scene === 'pair') renderPairField(); else renderField();
+  if (scene === 'pair') { renderPairField(); fieldStale = true; } else if (fieldNeedsRender()) renderField();
   if (wallImgDirty) drawWallImage();
 
   if (view3D) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawRidges(); }
@@ -2487,6 +2509,7 @@ function frame(now) {
     if (potentialDirty) rebuildPotential();
     if ((forces || forcesDirty) && (forcesDirty || frameNo % 2 === 0)) { updateForces(); forcesDirty = false; }
     if (scene === 'pair' && pair.active) for (let s = 0; s < steps; s++) pairStep();
+    if (steps > 0 && (act.length || tl.rewinding)) fieldStale = true;
     if (tl.rewinding) {
       let s = 0;
       for (; s < steps; s++) if (!tlStepBack()) break;
