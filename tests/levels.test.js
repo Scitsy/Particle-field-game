@@ -134,11 +134,15 @@ test('saved progress is read on load and marks finished levels', () => {
 });
 
 test('unreadable or unwritable storage never breaks the levels', () => {
-  for (const opts of [{ storageData: { 'qf-levels': '{not json' } }, { storage: 'throw' }, { storage: 'quota' }, { storage: 'deny' }]) {
+  // valid JSON that isn't an object used to crash the Challenges scene ("Cannot read properties of null")
+  const junk = ['{not json', 'null', '5', '"x"', 'true', '[true]', ''].map(v => ({ storageData: { 'qf-levels': v } }));
+  for (const opts of [...junk, { storage: 'throw' }, { storage: 'quota' }, { storage: 'deny' }]) {
     const g = loadGame(opts);
     g.eval('gotoLevel(0); (() => { const [x, y] = lvPt(LV().goal); addPacket(particles[0], x, y, 0, 0, 3, 3, true); })(); checkLevel()');
     assert.equal(g.get('level.won'), true, JSON.stringify(opts));
+    assert.match(g.$('#hint').textContent, /First throw ✓/, JSON.stringify(opts));
     assert.deepEqual(g.errors(), [], JSON.stringify(opts));
+    if (opts.storageData) assert.deepEqual(JSON.parse(g.storage.getItem('qf-levels')), { 0: true }, 'bad data is replaced');
   }
 });
 

@@ -1230,8 +1230,12 @@ const LEVELS = [
     } },
 ];
 const level = { idx: 0, throws: 0, won: false, best: 0 };
+// Saved progress: { "0": true, "3": true, ... }. Storage can be missing, blocked or hold anything, so only trust an object.
 let levelDone = {};
-try { levelDone = JSON.parse(localStorage.getItem('qf-levels') || '{}'); } catch (err) { levelDone = {}; }
+try {
+  const saved = JSON.parse(localStorage.getItem('qf-levels') || '{}');
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) levelDone = saved;
+} catch (err) { levelDone = {}; }
 const LV = () => LEVELS[level.idx];
 const lvPt = ([fx, fy]) => [fx * LX, fy * LY];
 function buildLevel() {
