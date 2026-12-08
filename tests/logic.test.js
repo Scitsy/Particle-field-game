@@ -255,3 +255,18 @@ test('Clear removes every particle, wave and mark; scene changes reset the exper
   assert.equal(g.get('exp.hits.length'), 0);
   assert.equal(g.$('#expGrp').style.display, 'none');
 });
+
+test('changing scene or restarting a level while rewinding stops the rewind and un-highlights the button', () => {
+  const g = loadGame();
+  g.frames(60);
+  g.click('#rewindBtn');
+  assert.ok(g.$('#rewindBtn').classList.contains('on'));
+  g.eval('setScene("trap")');
+  assert.equal(g.get('tl.rewinding'), false);
+  assert.equal(g.$('#rewindBtn').classList.contains('on'), false, 'scene change');
+  g.eval('gotoLevel(4)'); g.frames(60);
+  g.click('#rewindBtn'); g.frames(2);
+  g.click('#restartBtn');
+  assert.equal(g.get('tl.rewinding'), false);
+  assert.equal(g.$('#rewindBtn').classList.contains('on'), false, 'restart');
+});

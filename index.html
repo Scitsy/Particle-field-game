@@ -983,6 +983,7 @@ function setScene(name, restore = null) {
   layout();   // the toolbar and hint may have changed height
   wallsChanged();
   tlReset();
+  syncButtons();   // again: tlReset stops a rewind in progress
 }
 
 function fire() {
@@ -2362,7 +2363,7 @@ $('#restartBtn').onclick = () => {
   for (const p of particles) p.clear();
   waveLog.length = 0; level.throws = 0; level.won = false; level.best = 0; marks.length = 0;
   if (LV().start) LV().start();
-  Vwall.set(keepV); Gwall.set(keepG); syncButtons(); tlReset();
+  Vwall.set(keepV); Gwall.set(keepG); tlReset(); syncButtons();
 };
 $('#autoBtn').onclick = () => { exp.auto = !exp.auto; exp.wait = 0; syncButtons(); };
 $('#moreBtn').onclick = () => { audioInit(); addHundred(); };
