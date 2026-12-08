@@ -2282,8 +2282,9 @@ function decodeSetup(text) {
   const lvl = sceneName === 'level' && i < b.length ? b[i] : null;   // codes made before the level byte: keep the open level
   return { scene: sceneName, forces: f, tempo, walls, gains, waves, level: lvl };
 }
+let shareCode = '';                        // the code on show; the box may hold it or the link made from it
 function openShare() {
-  const code = encodeSetup();
+  const code = shareCode = encodeSetup();
   $('#shareCode').value = code; $('#copyMsg').textContent = ''; $('#loadMsg').textContent = '';
   $('#copyLink').style.display = SHARE_BASE ? '' : 'none';
   $('#share').classList.add('show');
@@ -2296,8 +2297,8 @@ function copyText(text, el) {
 $('#shareBtn').onclick = openShare;
 $('#shareClose').onclick = () => $('#share').classList.remove('show');
 $('#share').onclick = e => { if (e.target.id === 'share') $('#share').classList.remove('show'); };
-$('#copyCode').onclick = () => copyText($('#shareCode').value, $('#shareCode'));
-$('#copyLink').onclick = () => { const t = SHARE_BASE + '#' + $('#shareCode').value; $('#shareCode').value = t; copyText(t, $('#shareCode')); };
+$('#copyCode').onclick = () => { $('#shareCode').value = shareCode; copyText(shareCode, $('#shareCode')); };
+$('#copyLink').onclick = () => { const t = SHARE_BASE + '#' + shareCode; $('#shareCode').value = t; copyText(t, $('#shareCode')); };
 $('#loadBtn').onclick = () => {
   try {
     const d = decodeSetup($('#loadCode').value);

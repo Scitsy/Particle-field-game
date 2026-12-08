@@ -161,6 +161,23 @@ test('codes and links are URL-safe and links decode too', () => {
   assert.equal(dev.get('SHARE_BASE'), 'http://localhost/index.html');
 });
 
+test('Copy link and Copy code can be pressed in any order and any number of times', () => {
+  const g = loadGame({ protocol: 'https:', hostname: 'example.org' });
+  const copied = [];
+  g.window.navigator.clipboard.writeText = t => { copied.push(t); return Promise.resolve(); };
+  g.eval(BUSY);
+  g.click('#shareBtn');
+  const code = g.$('#shareCode').value, link = `${g.get('SHARE_BASE')}#${code}`;
+  for (const id of ['#copyLink', '#copyLink', '#copyCode', '#copyLink', '#copyCode', '#copyCode']) g.click(id);
+  assert.deepEqual(copied, [link, link, code, link, code, code]);
+  assert.equal(g.$('#shareCode').value, code);
+  // and the link really opens the setup (it used to become base#base#q… after a second press)
+  g.click('#copyLink');
+  const b = loadGame({ hash: '#' + copied.at(-1).split('#').slice(1).join('#') });
+  assert.equal(b.get('scene'), 'tunnel');
+  assert.equal(b.get('BPM'), 174);
+});
+
 test('a #q… link in the address opens that setup on load', () => {
   const a = loadGame();
   a.eval(`setScene('trap'); setTempo(140); forces = 2;`);
