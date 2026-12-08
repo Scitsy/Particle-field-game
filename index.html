@@ -2431,9 +2431,13 @@ $('#helpBtn').onclick = () => $('#help').classList.add('show');
 $('#helpClose').onclick = () => $('#help').classList.remove('show');
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('show'); };
 document.querySelectorAll('#bar button').forEach(b => b.addEventListener('click', () => b.blur()));
+const REPEAT_KEYS = new Set([',', '.', '[', ']']);
 addEventListener('keydown', e => {
   if (/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
   const k = e.key.toLowerCase();
+  // A held key repeats. That's wanted for tempo and speed, but would flicker toggles (3D, pause, help, mic...)
+  // and repeat actions (observe, clear, restart, fire) many times a second, flooding the rewind history.
+  if (e.repeat && !REPEAT_KEYS.has(k)) { if (k === ' ') e.preventDefault(); return; }
   if (k === ' ') { e.preventDefault(); audioInit(); observeAll(); }
   else if (k >= '1' && k <= '6') { if (!(scene === 'level' && k !== '1')) { current = +k - 1; syncButtons(); } }
   else if (k === 'w') setTool('wall'); else if (k === 'e') setTool('erase');

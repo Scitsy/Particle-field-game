@@ -294,6 +294,40 @@ test('a click, a throw, Observe all or a drawing stroke during a rewind stops it
   }
 });
 
+test('holding a key down toggles or acts once; only tempo and speed keys repeat', () => {
+  const g = loadGame();
+  g.frames(60);
+  // one press and five repeats: if repeats counted, a toggle would flip six times and end where it started
+  const hold = (key, n = 5) => { g.key(key); for (let i = 0; i < n; i++) g.key(key, { repeat: true }); };
+  const toggles = { d: 'view3D', p: 'phaseView', k: 'paused', n: 'showMeter', v: 'spin', g: 'forces' };
+  for (const [key, name] of Object.entries(toggles)) {
+    const before = g.get(name);
+    hold(key);
+    assert.notEqual(g.get(name), before, `${key} toggles ${name}`);
+    g.key(key);                                   // a second, separate press toggles it again
+    if (key !== 'v' && key !== 'g') assert.equal(g.get(name), before, `${key} toggles back`);
+  }
+  hold('h');
+  assert.ok(g.$('#help').classList.contains('show'), 'help stays open while H is held');
+  g.key('Escape');
+  // Space observes once: the history gets one before/after pair, not one per repeat
+  g.eval('paused = false'); g.frames(30);
+  const snaps = g.get('tl.snaps.length'), marks = g.get('marks.length');
+  hold(' ', 10);
+  assert.equal(g.get('marks.length'), marks + 1);
+  assert.ok(g.get('tl.snaps.length') <= snaps + 2);
+  // a held Space still doesn't scroll the page
+  assert.equal(g.key(' ', { repeat: true }).defaultPrevented, true);
+  // tempo and speed keys do repeat
+  const bpm = g.get('BPM');
+  hold(',', 4);
+  assert.equal(g.get('BPM'), bpm - 10);
+  g.eval('speedIdx = 0; syncButtons()');
+  hold(']', 3);
+  assert.equal(g.get('speedIdx'), 3);
+  assert.deepEqual(g.errors(), []);
+});
+
 test('a drawing stroke restarts the history when it ends, also when the browser cancels it', () => {
   for (const end of ['pointerup', 'pointercancel']) {
     const g = loadGame();
