@@ -959,6 +959,7 @@ function setScene(name, restore = null) {
     emitPair();
   } else if (name === 'level') {
     tool = 'play'; current = 0; spin = 0; forces = 0; forcesDirty = true; autoThrow = false;
+    if (restore && restore.level != null) level.idx = Math.min(LEVELS.length - 1, restore.level);
     buildLevel();
   }
   sceneWalls.set(Vwall);                   // remember the scene's own walls, so a share code only stores your edits
@@ -1881,7 +1882,7 @@ function launch(x0, y0, x1, y1) {
     const L = LV();
     if (!L.pad) { toast(L.fire ? 'No throwing here: press Fire, and draw to change the odds' : 'No throwing here: hold the cloud and steer it'); return; }
     [x0, y0] = lvPt(L.pad); level.throws++;
-    particles[0].clear();                                    // each throw is a fresh attempt
+    particles[0].clear(); waveLog.length = 0;                // each throw is a fresh attempt (and what a share code rebuilds)
   }
   lastThrow[current] = { x: x0, y: y0, kx: k * dx / L, ky: k * dy / L, m: spin };
   addWave(particles[current], x0, y0, k * dx / L, k * dy / L, PACKET_SIGMA, PACKET_SIGMA, spin);
@@ -2208,8 +2209,9 @@ function updateMic(dt) {
 }
 
 // ---------------------------------------------------------------- save & share
-// A setup code is: version, scene, forces, run-length-encoded wall edits, then the logged waves (positions as
-// fractions of the box so the code also works on a screen with a different shape), all base64url-encoded.
+// A setup code is: version, scene, forces, tempo, run-length-encoded wall edits, then the logged waves (positions as
+// fractions of the box so the code also works on a screen with a different shape), then (challenge levels only)
+// the level number, all base64url-encoded.
 // It only uses characters that survive in a link's #fragment.
 if (!window.QF_SHARE_BASE && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
   window.QF_SHARE_BASE = 'https://scitsy.itch.io/quantum-field';
@@ -2240,6 +2242,8 @@ function encodeSetup() {
     u16(w.x / LX * 65535); u16(w.y / LY * 65535); u16(w.kx * 10000 + 32768); u16(w.ky * 10000 + 32768);
     out.push(Math.min(255, Math.round(w.sx * 10)), Math.min(255, Math.round(w.sy * 10)));
   }
+  // Optional trailing byte (added after v1.0, still v5): which challenge level. Older apps stop reading before it.
+  if (scene === 'level') out.push(level.idx);
   return 'q' + b64url(out);
 }
 function decodeSetup(text) {
@@ -2266,7 +2270,8 @@ function decodeSetup(text) {
     waves.push({ p: Math.min(COLORS.length - 1, pm & ((1 << pBits) - 1)), m: Math.max(-2, Math.min(2, (pm >> pBits) - 4)), x: u16() / 65535 * LX, y: u16() / 65535 * LY,
       kx: (u16() - 32768) / 10000, ky: (u16() - 32768) / 10000, sx: Math.max(1, byte() / 10), sy: Math.max(1, byte() / 10) });
   }
-  return { scene: sceneName, forces: f, tempo, walls, gains, waves };
+  const lvl = sceneName === 'level' && i < b.length ? b[i] : null;   // codes made before the level byte: keep the open level
+  return { scene: sceneName, forces: f, tempo, walls, gains, waves, level: lvl };
 }
 function openShare() {
   const code = encodeSetup();
@@ -2355,7 +2360,7 @@ $('#restartBtn').onclick = () => {
   if (scene !== 'level') return;
   const keepV = Vwall.slice(), keepG = Gwall.slice();            // keep what you drew; just reset the particle
   for (const p of particles) p.clear();
-  level.throws = 0; level.won = false; level.best = 0; marks.length = 0;
+  waveLog.length = 0; level.throws = 0; level.won = false; level.best = 0; marks.length = 0;
   if (LV().start) LV().start();
   Vwall.set(keepV); Gwall.set(keepG); syncButtons(); tlReset();
 };

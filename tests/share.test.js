@@ -52,9 +52,59 @@ test('codes made on main load into the game and re-encode to the same code', () 
     g.eval(`(() => { const d = decodeSetup(${JSON.stringify(f.code)}); setScene(d.scene, d); })()`);
     assert.equal(g.get('scene'), f.expect.scene, f.name);
     assert.equal(g.get('BPM'), f.expect.tempo, f.name);
-    assert.equal(g.eval('encodeSetup()'), f.code, f.name);
+    const again = g.eval('encodeSetup()');
+    if (f.expect.scene === 'level') {
+      // codes now end with the level number; everything before it is unchanged
+      assert.deepEqual(bytesOf(again), [...bytesOf(f.code), 0], f.name);
+    } else assert.equal(again, f.code, f.name);
   }
   assert.deepEqual(g.errors(), []);
+});
+const bytesOf = code => [...Buffer.from(code.slice(1), 'base64url')];
+const codeOf = bytes => 'q' + Buffer.from(bytes).toString('base64url');
+
+test('challenge-level codes remember which level, and older level codes keep the open level', () => {
+  for (let i = 0; i < 6; i++) {
+    const a = loadGame();
+    a.eval(`gotoLevel(${i})`);
+    if (a.eval('!!LV().pad')) a.eval('launch(0, 0, 40, 3)');
+    const code = a.eval('encodeSetup()');
+    assert.equal(bytesOf(code).at(-1), i, `level ${i + 1}: last byte`);
+    const b = loadGame();
+    b.eval('gotoLevel(2)');                                   // the receiver has some other level open
+    b.eval(`(() => { const d = decodeSetup(${JSON.stringify(code)}); setScene(d.scene, d); })()`);
+    assert.equal(b.get('level.idx'), i, `level ${i + 1}`);
+    assert.equal(wallClasses(b), wallClasses(a), `level ${i + 1}: walls`);
+    assert.equal(b.eval('encodeSetup()'), code, `level ${i + 1}: same code again`);
+    assert.match(b.$('#hint').textContent, new RegExp(`Level ${i + 1}/6`));
+    // without the trailing byte (as main made them) the code still decodes and keeps whatever level is open
+    const old = codeOf(bytesOf(code).slice(0, -1));
+    assert.equal(b.eval(`decodeSetup(${JSON.stringify(old)}).level`), null);
+    b.eval(`gotoLevel(4); (() => { const d = decodeSetup(${JSON.stringify(old)}); setScene(d.scene, d); })()`);
+    assert.equal(b.get('level.idx'), 4);
+  }
+  // other scenes have no level byte, and a bigger level number (from a newer app with more levels) is clamped
+  const g = loadGame();
+  assert.equal(g.eval('decodeSetup(encodeSetup()).level'), null);
+  g.eval('gotoLevel(1)');
+  const big = codeOf([...bytesOf(g.eval('encodeSetup()')).slice(0, -1), 40]);
+  g.eval(`(() => { const d = decodeSetup(${JSON.stringify(big)}); setScene(d.scene, d); })()`);
+  assert.equal(g.get('level.idx'), 5);
+  assert.deepEqual(g.errors(), []);
+});
+
+test('a level code rebuilds only the last throw, as seen on screen (each throw is a fresh attempt)', () => {
+  const a = loadGame();
+  a.eval('gotoLevel(1); launch(0, 0, 40, 0); launch(0, 0, 40, 9); launch(0, 0, 40, -6)');
+  assert.equal(a.get('level.throws'), 3);
+  assert.equal(a.get('waveLog.length'), 1);
+  const b = loadGame();
+  b.eval(`(() => { const d = decodeSetup(${JSON.stringify(a.eval('encodeSetup()'))}); setScene(d.scene, d); })()`);
+  const diff = b.eval(`(() => { const p = particles[0], A = ${JSON.stringify(Array.from(a.eval('Array.from(particles[0].re)')))}; let e = 0; for (let k = 0; k < N; k++) e = Math.max(e, Math.abs(p.re[k] - A[k])); return e; })()`);
+  assert.ok(diff < 1e-3, `rebuilt wave differs by ${diff}`);
+  // Restart forgets the throws too
+  a.click('#restartBtn');
+  assert.equal(a.get('waveLog.length'), 0);
 });
 
 test('round trip: encode a scene in one game, rebuild it in another, get the same walls, waves, forces and tempo', () => {
