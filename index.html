@@ -347,18 +347,41 @@ function fft1(re, im, off, stride, T, inverse) {
     re[a0] = r0 + r2; im[a0] = i0 + i2; re[a2] = r0 - r2; im[a2] = i0 - i2;
     re[a1] = r1 + t3r; im[a1] = i1 + t3i; re[a3] = r1 - t3r; im[a3] = i1 - t3i;
   }
-  for (let size = 8; size <= n; size <<= 1) {
-    const half = size >> 1, tstep = n / size, hs = half * stride;
-    for (let i = 0; i < n; i += size) {
+  // The remaining stages go two at a time ("radix-2²"): one sweep over the data instead of two, same twiddles.
+  let q = 4;                                     // sub-transforms of length q are done
+  const r22 = radix22;                           // (a local name: looked up once, not once per butterfly)
+  for (; 4 * q <= n; q <<= 2) {
+    const tstep = n / (4 * q), qs = q * stride;
+    for (let i = 0; i < n; i += 4 * q) {
       let a = off + i * stride;
-      for (let j = 0, k = 0; j < half; j++, k += tstep, a += stride) {
-        const b = a + hs, wr = ct[k], wi = sg * st[k];
-        const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
-        re[b] = re[a] - xr; im[b] = im[a] - xi;
-        re[a] += xr; im[a] += xi;
-      }
+      for (let j = 0, k = 0; j < q; j++, k += tstep, a += stride) r22(re, im, a, qs, ct[k], sg * st[k], ct[2 * k], sg * st[2 * k], sg);
     }
   }
+  if (2 * q === n) {                             // an odd number of stages: one last radix-2 stage
+    const hs = q * stride;
+    for (let j = 0, a = off; j < q; j++, a += stride) {
+      const b = a + hs, wr = ct[j], wi = sg * st[j];
+      const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - xr; im[b] = im[a] - xi;
+      re[a] += xr; im[a] += xi;
+    }
+  }
+}
+// Two radix-2 stages on the four points a, a+qs, a+2qs, a+3qs (each the start of a finished sub-transform of
+// length q): the stage of length 2q with twiddle w2 = W_2q^j, then the stage of length 4q with w1 = W_4q^j for
+// the first pair and W_4q^(j+q) = w1·(±i) for the second.
+function radix22(re, im, a, qs, w1r, w1i, w2r, w2i, sg) {
+  const a1 = a + qs, a2 = a1 + qs, a3 = a2 + qs;
+  const x1r = re[a1], x1i = im[a1], x3r = re[a3], x3i = im[a3];
+  const t1r = x1r * w2r - x1i * w2i, t1i = x1r * w2i + x1i * w2r;
+  const t3r = x3r * w2r - x3i * w2i, t3i = x3r * w2i + x3i * w2r;
+  const x0r = re[a], x0i = im[a], x2r = re[a2], x2i = im[a2];
+  const y0r = x0r + t1r, y0i = x0i + t1i, y1r = x0r - t1r, y1i = x0i - t1i;
+  const y2r = x2r + t3r, y2i = x2i + t3i, y3r = x2r - t3r, y3i = x2i - t3i;
+  const u2r = y2r * w1r - y2i * w1i, u2i = y2r * w1i + y2i * w1r;
+  const v3r = y3r * w1r - y3i * w1i, v3i = y3r * w1i + y3i * w1r, u3r = -sg * v3i, u3i = sg * v3r;   // × (±i)
+  re[a] = y0r + u2r; im[a] = y0i + u2i; re[a2] = y0r - u2r; im[a2] = y0i - u2i;
+  re[a1] = y1r + u3r; im[a1] = y1i + u3i; re[a3] = y1r - u3r; im[a3] = y1i - u3i;
 }
 // Transform along y for all columns at once: each butterfly combines two whole rows,
 // so the inner loop runs over contiguous memory (much kinder to the cache than strided columns).
@@ -371,18 +394,26 @@ function fftCols(re, im, inverse) {
       t = im[a]; im[a] = im[b]; im[b] = t;
     }
   }
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1, tstep = n / size;
-    for (let i = 0; i < n; i += size) {
-      for (let j = 0, k = 0; j < half; j++, k += tstep) {
-        const wr = ct[k], wi = sg * st[k];
-        let a = (i + j) * NX, b = a + half * NX;
-        for (let x = 0; x < NX; x++, a++, b++) {
-          const br = re[b], bi = im[b];
-          const xr = br * wr - bi * wi, xi = br * wi + bi * wr;
-          re[b] = re[a] - xr; im[b] = im[a] - xi;
-          re[a] += xr; im[a] += xi;
-        }
+  let q = 1;                                     // two stages per sweep, as in fft1
+  const r22 = radix22;
+  for (; 4 * q <= n; q <<= 2) {
+    const tstep = n / (4 * q), qs = q * NX;
+    for (let i = 0; i < n; i += 4 * q) {
+      for (let j = 0, k = 0; j < q; j++, k += tstep) {
+        const w1r = ct[k], w1i = sg * st[k], w2r = ct[2 * k], w2i = sg * st[2 * k];
+        for (let x = 0, a = (i + j) * NX; x < NX; x++, a++) r22(re, im, a, qs, w1r, w1i, w2r, w2i, sg);
+      }
+    }
+  }
+  if (2 * q === n) {
+    for (let j = 0; j < q; j++) {
+      const wr = ct[j], wi = sg * st[j];
+      let a = j * NX, b = a + q * NX;
+      for (let x = 0; x < NX; x++, a++, b++) {
+        const br = re[b], bi = im[b];
+        const xr = br * wr - bi * wi, xi = br * wi + bi * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi;
+        re[a] += xr; im[a] += xi;
       }
     }
   }

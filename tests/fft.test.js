@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const { loadFunctions, loadGame, seededComplex, naiveDFT, maxAbsDiff, sumSq } = require('./harness.js');
 
 // makeFFT and fft1 are pure, so they are extracted from index.html and run on their own.
-const { makeFFT, fft1 } = loadFunctions(['makeFFT', 'fft1']);
+// fft1 runs its butterflies through radix22, so that comes along too.
+const { makeFFT, fft1 } = loadFunctions(['makeFFT', 'fft1', 'radix22']);
 const SIZES = [4, 8, 16, 32, 128, 256, 1024];
 
 function relErr(got, want) {
