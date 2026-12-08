@@ -174,11 +174,37 @@ test('level 6: Fire releases a particle split towards both rings; drawing is lim
   g.click('#fireBtn');
   assert.equal(g.get('particles[0].active'), true);
   assert.ok(Math.abs(g.eval('particles[0].sumSq()') - 1) < 1e-12);
-  // a tool that isn't allowed here switches back to Play instead of drawing
+  // a tool that isn't allowed here can't be picked, and if it somehow is, a press switches back to Play
   g.eval('setTool("wall")');
+  assert.equal(g.get('tool'), 'play');
+  g.eval('tool = "wall"');
   g.pointer('pointerdown', 100, 50);
   assert.equal(g.get('tool'), 'play');
   assert.equal(g.eval('Vwall.every((v, k) => v === sceneWalls[k])'), true);
+  g.eval('setTool("amp")');
+  assert.equal(g.get('tool'), 'amp');
+});
+
+test('W and E only pick tools the level allows, so the next drag still throws', () => {
+  const g = loadGame();
+  g.eval('gotoLevel(0)');
+  g.key('w'); g.key('e');
+  assert.equal(g.get('tool'), 'play');
+  g.flushTimers(0);
+  assert.equal(g.$('#toast').textContent, 'No drawing in this challenge');
+  assert.match(g.$('#hint').textContent, /Level 1\/6/);
+  g.pointer('pointerdown', 40, 60); g.pointer('pointermove', 90, 60); g.pointer('pointerup', 90, 60);
+  assert.equal(g.get('level.throws'), 1, 'the drag threw from the pad');
+  g.eval('gotoLevel(1)');                                  // bank shot: walls and eraser are allowed
+  g.key('w');
+  assert.equal(g.get('tool'), 'wall');
+  g.key('e');
+  assert.equal(g.get('tool'), 'erase');
+  g.eval('gotoLevel(5)');
+  g.key('w');
+  assert.equal(g.get('tool'), 'play');
+  assert.equal(g.$('#toast').textContent, 'That isn\'t one of the tools for this challenge');
+  assert.deepEqual(g.errors(), []);
 });
 
 test('the F key fires like the Fire button: in level 6, the tunnel and the slit, and is undoable by rewind', () => {

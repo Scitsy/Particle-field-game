@@ -2336,7 +2336,14 @@ function syncButtons() {
   $('#spinBtn').textContent = SPIN_LABEL[spin]; $('#spinBtn').classList.toggle('on', spin !== 0);
   $('#forceBtn').textContent = FORCE_LABEL[forces]; $('#forceBtn').classList.toggle('on', forces !== 0);
 }
-function setTool(t) { if (scene === 'pair' && t !== 'play') return; tool = t; syncButtons(); updateHint(); }
+function setTool(t) {
+  if (scene === 'pair' && t !== 'play') return;
+  if (scene === 'level' && t !== 'play' && !LV().tools.includes(t)) {   // e.g. W or E in a level without that tool
+    toast(LV().tools.length ? 'That isn\'t one of the tools for this challenge' : 'No drawing in this challenge');
+    return;
+  }
+  tool = t; syncButtons(); updateHint();
+}
 let toastTimer = 0;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 2600); }
 function updateHint() {
