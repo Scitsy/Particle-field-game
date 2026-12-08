@@ -285,3 +285,48 @@ test('a drawing stroke restarts the history when it ends, also when the browser 
     assert.equal(g.get('tl.max'), g.get('tl.t'));
   }
 });
+
+// ---------------------------------------------------------------- microphone
+function fakeMic(g) {
+  const log = { calls: 0, stopped: 0, resolve: [] };
+  g.window.navigator.mediaDevices = {
+    getUserMedia() {
+      log.calls++;
+      return new Promise(res => log.resolve.push(() => res({ getTracks: () => [{ stop() { log.stopped++; } }] })));
+    },
+  };
+  return log;
+}
+test('the mic opens one stream even if toggled again while the permission prompt is up, and stops it when turned off', async () => {
+  const g = loadGame({ audio: true });
+  const log = fakeMic(g);
+  g.click('#micBtn'); g.key('m');                         // second press while the prompt is still open
+  assert.equal(log.calls, 1);
+  log.resolve.forEach(r => r());
+  await new Promise(r => setImmediate(r));
+  assert.equal(g.eval('!!mic'), true);
+  assert.ok(g.$('#micBtn').classList.contains('on'));
+  g.frames(5);
+  g.click('#micBtn');
+  assert.equal(g.eval('!!mic'), false);
+  assert.equal(log.stopped, 1);
+  assert.deepEqual(g.errors(), []);
+});
+test('if the mic stream cannot be used it is stopped, and a refusal just shows a message', async () => {
+  const g = loadGame();                                    // no AudioContext: createMediaStreamSource fails
+  const log = fakeMic(g);
+  g.click('#micBtn');
+  log.resolve.forEach(r => r());
+  await new Promise(r => setImmediate(r));
+  assert.equal(g.eval('!!mic'), false);
+  assert.equal(log.stopped, 1, 'the unused stream is stopped');
+  assert.match(g.$('#toast').textContent, /Microphone unavailable/);
+  const h = loadGame({ audio: true });
+  h.window.navigator.mediaDevices = { getUserMedia: () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })) };
+  h.click('#micBtn');
+  await new Promise(r => setImmediate(r));
+  assert.match(h.$('#toast').textContent, /Microphone unavailable/);
+  h.click('#micBtn');                                      // and it can be tried again
+  await new Promise(r => setImmediate(r));
+  assert.equal(h.eval('micPending'), false);
+});

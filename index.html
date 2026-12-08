@@ -2181,16 +2181,23 @@ function thud() {
   o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35);
 }
 
-let mic = null, micLevel = 0, micAvg = 0.01, clapCool = 0;
+let mic = null, micPending = false, micLevel = 0, micAvg = 0.01, clapCool = 0;
 async function toggleMic() {
   audioInit();
   if (mic) { mic.stream.getTracks().forEach(t => t.stop()); mic = null; noiseAmp = 0; potentialDirty = true; syncButtons(); return; }
+  if (micPending) return;                  // still waiting for the permission prompt: don't open a second stream
+  micPending = true;
+  let stream = null;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
     mic = { stream, an, buf: new Float32Array(an.fftSize) };
     toast('Mic on: make some noise to shake the clouds. Clap to collapse them!');
-  } catch (err) { toast('Microphone unavailable (it needs permission and https or localhost)'); }
+  } catch (err) {
+    if (stream) stream.getTracks().forEach(t => t.stop());   // don't leave the microphone running unused
+    toast('Microphone unavailable (it needs permission and https or localhost)');
+  }
+  micPending = false;
   syncButtons();
 }
 function updateMic(dt) {
