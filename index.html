@@ -2435,7 +2435,8 @@ addEventListener('keydown', e => {
   else if (k === 'd') $('#view3dBtn').click();
   else if (k === '[') { speedIdx = Math.max(0, speedIdx - 1); syncButtons(); }
   else if (k === ']') { speedIdx = Math.min(SPEEDS.length - 1, speedIdx + 1); syncButtons(); }
-  else if (k === 'f') { audioInit(); fire(); } else if (k === 'p') $('#phaseBtn').click();
+  else if (k === 'f') { if ($('#fireBtn').style.display !== 'none') $('#fireBtn').click(); }   // same as the button (also in level 6)
+  else if (k === 'p') $('#phaseBtn').click();
   else if (k === 'm') toggleMic(); else if (k === 's') $('#soundBtn').click(); else if (k === 'k') $('#pauseBtn').click();
   else if (k === 'c') clearAll(); else if (k === 'h' || k === '?') $('#help').classList.toggle('show');
 });

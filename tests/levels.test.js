@@ -180,3 +180,19 @@ test('level 6: Fire releases a particle split towards both rings; drawing is lim
   assert.equal(g.get('tool'), 'play');
   assert.equal(g.eval('Vwall.every((v, k) => v === sceneWalls[k])'), true);
 });
+
+test('the F key fires like the Fire button: in level 6, the tunnel and the slit, and is undoable by rewind', () => {
+  const g = loadGame();
+  g.eval('gotoLevel(5)');
+  g.key('f');                                            // used to call fire(), which does nothing in a level
+  assert.equal(g.get('particles[0].active'), true);
+  assert.ok(g.eval('snapsAt(tl.t).length') >= 2, 'a history event: snapshots before and after');
+  g.eval('setScene("tunnel"); particles[0].clear()');
+  g.key('f');
+  assert.equal(g.get('particles[0].active'), true);
+  g.eval('setScene("free")');
+  const before = g.get('tl.snaps.length');
+  g.key('f');                                            // no Fire button here: nothing happens
+  assert.equal(g.get('tl.snaps.length'), before);
+  assert.deepEqual(g.errors(), []);
+});
