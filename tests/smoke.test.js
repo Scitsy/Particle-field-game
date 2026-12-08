@@ -22,6 +22,20 @@ test('every scene loads and runs frames without errors', () => {
   assert.deepEqual(g.errors(), []);
 });
 
+test('a window with no size yet at load (a hidden frame) still gets a sane grid, and works once it has a size', () => {
+  const g = loadGame({ width: 0, height: 0 });
+  for (const name of ['LY', 'DY', 'K_MAX', 'ABS_Y', 'COLLAPSE_SIGMA']) assert.ok(Number.isFinite(g.get(name)), name);
+  assert.equal(g.get('LY'), 0.5625 * 256);
+  g.frames(5);
+  assert.ok(Math.abs(g.eval('particles[0].sumSq()') - 1) < 0.05);
+  Object.assign(g.window, { innerWidth: 1280, innerHeight: 720 });
+  g.window._dispatchWindow(new g.window.Event('resize'));
+  g.frames(5);
+  const [X, Y] = g.eval('toScreen(LX / 2, LY / 2)');
+  assert.ok(Math.abs(X - 640) < 1 && Math.abs(Y - 360) < 1, `centre at ${X}, ${Y}`);
+  assert.deepEqual(g.errors(), []);
+});
+
 test('runs in a portrait window too', () => {
   const g = loadGame({ width: 400, height: 860 });
   g.frames(10);

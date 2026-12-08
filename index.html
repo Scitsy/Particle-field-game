@@ -301,7 +301,8 @@ function viewArea() {
   return { x: 0, y: hintBottom, w: W, h: Math.max(H * 0.45, top - 6 - hintBottom) };
 }
 {
-  const a = viewArea(), r = Math.min(a.w, a.h) / Math.max(a.w, a.h);
+  // A window with no size yet (e.g. a hidden iframe) would make this 0/0 = NaN, and NaN would spread to everything.
+  const a = viewArea(), r = a.w > 0 && a.h > 0 ? Math.min(a.w, a.h) / Math.max(a.w, a.h) : 9 / 16;
   LY = LX * Math.min(0.75, Math.max(0.5, r));
   DY = LY / NY;
 }
