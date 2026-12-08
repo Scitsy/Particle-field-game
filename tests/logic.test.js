@@ -270,3 +270,18 @@ test('changing scene or restarting a level while rewinding stops the rewind and 
   assert.equal(g.get('tl.rewinding'), false);
   assert.equal(g.$('#rewindBtn').classList.contains('on'), false, 'restart');
 });
+
+test('a drawing stroke restarts the history when it ends, also when the browser cancels it', () => {
+  for (const end of ['pointerup', 'pointercancel']) {
+    const g = loadGame();
+    g.frames(90);
+    assert.ok(g.get('tl.snaps.length') > 1);
+    g.eval('setTool("wall")');
+    g.pointer('pointerdown', 60, 40); g.pointer('pointermove', 90, 40);
+    assert.equal(g.get('painting') !== null, true);
+    g.pointer(end, 90, 40);
+    assert.equal(g.get('painting'), null, end);
+    assert.equal(g.get('tl.snaps.length'), 1, `${end}: history starts again with the new walls`);
+    assert.equal(g.get('tl.max'), g.get('tl.t'));
+  }
+});

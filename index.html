@@ -1855,7 +1855,7 @@ function endPress(e) {
   if (e.pointerType !== 'mouse') pointer.inside = false;
 }
 cv.addEventListener('pointerup', endPress);
-cv.addEventListener('pointercancel', () => { press = null; painting = null; });
+cv.addEventListener('pointercancel', () => { press = null; if (painting) { painting = null; tlReset(); } });   // as endPress
 cv.addEventListener('pointerleave', e => { if (!press && !painting) pointer.inside = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
