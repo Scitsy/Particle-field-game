@@ -389,6 +389,8 @@ function makeStorage(mode, initial = {}) {
 }
 
 // ---------------------------------------------------------------- load the game
+const FAST_GLOBALS = ['Math', 'Number', 'Array', 'Object', 'JSON', 'String', 'Float64Array', 'Float32Array',
+  'Uint8Array', 'Uint32Array', 'Uint8ClampedArray', 'Int32Array'];
 // opts: width, height, seed, storage ('ok' | 'throw' | 'quota' | 'deny'), storageData, hash, protocol, hostname,
 //       audio (true: provide a fake AudioContext), shareBase, html (to test a modified page).
 function loadGame(opts = {}) {
@@ -444,6 +446,10 @@ function loadGame(opts = {}) {
   // seeded randomness inside the game's realm
   const rand = mulberry32(opts.seed ?? 12345);
   vm.runInContext('Math.random = __rand; delete globalThis.__rand;', Object.assign(ctx, { __rand: rand }));
+  // Speed: in a vm context every lookup of a global *property* (Math, Float64Array, ...) goes through the
+  // contextified global's interceptors, which made Math.exp in a 32k-cell loop ~20x slower than in a browser.
+  // Top-level `const`s from an earlier script are ordinary script-scope bindings, so the game finds these first.
+  vm.runInContext(FAST_GLOBALS.map(n => `const ${n} = globalThis.${n};`).join('\n'), ctx);
 
   const script = new vm.Script(code, { filename: HTML_PATH, lineOffset });
   script.runInContext(ctx);
