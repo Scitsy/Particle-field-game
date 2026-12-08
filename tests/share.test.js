@@ -179,6 +179,35 @@ test('a #q… link in the address opens that setup on load', () => {
   assert.deepEqual(c.errors(), []);
 });
 
+test('pasting another link into the same tab (only the #fragment changes) opens it too', () => {
+  const a = loadGame();
+  a.eval(`setScene('stadium'); setTempo(90);`);
+  const code = a.eval('encodeSetup()');
+  const b = loadGame();
+  assert.equal(b.get('scene'), 'free');
+  b.window.location.hash = '#' + code;
+  b.window._dispatchWindow(new b.window.Event('hashchange'));
+  assert.equal(b.get('scene'), 'stadium');
+  assert.equal(b.get('BPM'), 90);
+  b.flushTimers();
+  assert.equal(b.$('#toast').textContent, 'Shared setup loaded');
+  // a damaged one leaves the scene alone and says why; other fragments are ignored
+  b.window.location.hash = '#qA';
+  b.window._dispatchWindow(new b.window.Event('hashchange'));
+  b.flushTimers();
+  assert.equal(b.get('scene'), 'stadium');
+  assert.match(b.$('#toast').textContent, /damaged/);
+  b.window.location.hash = '#about';
+  b.window._dispatchWindow(new b.window.Event('hashchange'));
+  assert.equal(b.get('scene'), 'stadium');
+  assert.deepEqual(b.errors(), []);
+});
+
+test("codes that are not valid base64 get the same friendly message, not the browser's", () => {
+  const g = loadGame();
+  for (const c of ['qA', 'qAAAAA', 'q-']) assert.throws(() => g.eval(`decodeSetup(${JSON.stringify(c)})`), /damaged/, c);
+});
+
 test('older code versions (v2, v3, v4) still decode', () => {
   const g = loadGame();
   const enc = bytes => 'q' + Buffer.from(bytes).toString('base64url');

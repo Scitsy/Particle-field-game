@@ -2250,7 +2250,8 @@ function encodeSetup() {
 function decodeSetup(text) {
   const code = text.trim().replace(/^.*#/, '');
   if (!/^q[A-Za-z0-9_-]+$/.test(code)) throw new Error('That doesn\'t look like a setup code. Codes start with "q".');
-  const b = unb64url(code.slice(1)); let i = 0;
+  let b; try { b = unb64url(code.slice(1)); } catch (err) { throw new Error('This code is damaged. Copy the whole thing and try again.'); }
+  let i = 0;
   const byte = () => { if (i >= b.length) throw new Error('This code is cut off. Copy the whole thing and try again.'); return b[i++]; };
   const varint = () => { let v = 0, mul = 1, c; do { c = byte(); v += (c & 127) * mul; mul *= 128; } while (c & 128); return v; };
   const u16 = () => byte() | (byte() << 8);
@@ -2519,15 +2520,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-layout();
-{
-  let loaded = false;
-  if (/^#q[A-Za-z0-9_-]+$/.test(location.hash)) {
-    try { const d = decodeSetup(location.hash); setScene(d.scene, d); loaded = true; setTimeout(() => toast('Shared setup loaded'), 300); }
-    catch (err) { setTimeout(() => toast(err.message), 300); }
-  }
-  if (!loaded) setScene('free');
+// Open the setup in a #q… link. Also when only the #fragment changes (another link pasted into the same tab),
+// which doesn't reload the page.
+function loadFromHash(delay) {
+  if (!/^#q[A-Za-z0-9_-]+$/.test(location.hash)) return false;
+  try { const d = decodeSetup(location.hash); setScene(d.scene, d); setTimeout(() => toast('Shared setup loaded'), delay); return true; }
+  catch (err) { setTimeout(() => toast(err.message), delay); return false; }
 }
+addEventListener('hashchange', () => loadFromHash(0));
+layout();
+if (!loadFromHash(300)) setScene('free');
 syncButtons();
 requestAnimationFrame(frame);
 // Exposed for tinkering from the dev console.
