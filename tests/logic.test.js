@@ -271,6 +271,29 @@ test('changing scene or restarting a level while rewinding stops the rewind and 
   assert.equal(g.$('#rewindBtn').classList.contains('on'), false, 'restart');
 });
 
+test('a click, a throw, Observe all or a drawing stroke during a rewind stops it and un-highlights Rewind', () => {
+  const actions = {
+    click: g => { g.pointer('pointerdown', 100, 50); g.pointer('pointerup', 100, 50); },
+    throw: g => { g.pointer('pointerdown', 60, 50); g.pointer('pointermove', 90, 55); g.pointer('pointerup', 90, 55); },
+    observe: g => g.click('#observeBtn'),
+    space: g => g.key(' '),
+    clear: g => g.key('c'),
+    draw: g => { g.eval('setTool("wall")'); g.pointer('pointerdown', 60, 40); g.pointer('pointermove', 90, 40); g.pointer('pointerup', 90, 40); },
+  };
+  for (const [name, act] of Object.entries(actions)) {
+    const g = loadGame();
+    g.frames(90);
+    g.click('#rewindBtn'); g.frames(3);
+    assert.equal(g.get('tl.rewinding'), true, name);
+    act(g);
+    assert.equal(g.get('tl.rewinding'), false, name);
+    assert.equal(g.$('#rewindBtn').classList.contains('on'), false, `${name}: button still lit`);
+    g.frames(3);
+    assert.ok(g.get('tl.t') >= g.get('tl.max') - 1e-6, `${name}: time runs forwards again`);
+    assert.deepEqual(g.errors(), [], name);
+  }
+});
+
 test('a drawing stroke restarts the history when it ends, also when the browser cancels it', () => {
   for (const end of ['pointerup', 'pointercancel']) {
     const g = loadGame();

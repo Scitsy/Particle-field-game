@@ -566,10 +566,12 @@ function tlRestore(sn) {
   });
 }
 const snapsAt = t => tl.snaps.filter(s => Math.abs(s.t - t) < 1e-6);
-function tlReset() { tl.t = 0; tl.max = 0; tl.lastSnap = 0; tl.snaps = []; tl.rewinding = false; tl.atPre = null; tlSnap(); }
+function tlReset() { tl.t = 0; tl.max = 0; tl.lastSnap = 0; tl.snaps = []; tl.atPre = null; stopRewind(); tlSnap(); }
+// Anything that changes the state stops a rewind, and then the Rewind button must stop looking pressed.
+function stopRewind() { if (tl.rewinding) { tl.rewinding = false; syncButtons(); } }
 // Playing forwards (or changing something) from an earlier moment: forget the old future.
 function tlBranch() {
-  tl.rewinding = false;
+  stopRewind();
   if (tl.t < tl.max - 1e-6 || tl.atPre !== null) {
     const keepAtNow = tl.atPre === tl.t ? 1 : Infinity;   // undone event: drop its "after" snapshot
     let seen = 0;
@@ -983,7 +985,6 @@ function setScene(name, restore = null) {
   layout();   // the toolbar and hint may have changed height
   wallsChanged();
   tlReset();
-  syncButtons();   // again: tlReset stops a rewind in progress
 }
 
 function fire() {
