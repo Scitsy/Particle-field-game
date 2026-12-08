@@ -160,3 +160,35 @@ test('the entangled-pair solver conserves the norm of ψ(x₁, x₂) away from t
   const n1 = g.eval('(() => { let s = 0; for (let k = 0; k < PN; k++) s += pair.re[k] ** 2 + pair.im[k] ** 2; return s; })()');
   assert.ok(Math.abs(n0 - 1) < 1e-12 && Math.abs(n1 - 1) < 1e-9, `${n0} → ${n1}`);
 });
+
+test('the potential phases are exactly exp(−iV·Δt/2), with the Zeno ring and the mic noise as defined', () => {
+  const g = emptyGame();
+  const check = label => {
+    const r = JSON.parse(g.eval(`(() => {
+      let phase = 0, noise = 0, zring = 0;
+      for (let j = 0; j < NY; j++) { const y = (j + 0.5) * DY;
+        for (let i = 0; i < NX; i++) { const k = j * NX + i, ph = -Vtot[k] * DT / 2;
+          // phases: bit for bit what cos/sin give
+          if (!Object.is(PcU[k], Math.cos(ph)) || !Object.is(PsU[k], Math.sin(ph))) phase++;
+          if (Pc[k] !== PcU[k] * Damp[k] || Ps[k] !== PsU[k] * Damp[k]) phase++;
+          // the potential itself, from the definitions
+          let V = Vbase[k] + Vwall[k], ring = 0;
+          if (zeno.on) { const r = Math.hypot(i + 0.5 - zeno.x, y - zeno.y) - ZENO_R - 3; if (r > -5 && r < 5) ring = WALL_V * Math.exp(-r * r / 3); }
+          let s = 0; if (noiseAmp > 0.01) for (const w of noiseWaves) s += Math.cos(w.kx * i + w.ky * y - w.w * simTime + w.ph);
+          const want = V + ring + noiseAmp * s * 0.41 * (noiseAmp > 0.01);
+          noise = Math.max(noise, Math.abs(Vtot[k] - want));
+          if (ring > 1e-3) zring++;
+        } }
+      return JSON.stringify({ phase, noise, zring }); })()`));
+    assert.equal(r.phase, 0, `${label}: phases`);
+    assert.ok(r.noise < 1e-12, `${label}: potential off by ${r.noise}`);
+    return r;
+  };
+  g.eval('setScene("trap"); rebuildPotential()'); check('trap');
+  g.eval('setScene("stadium"); tool = "absorb"; paint(40, 30, 90, 30); tool = "amp"; paint(100, 90, 160, 90); tool = "gate"; paint(30, 100, 60, 120); tool = "play"; rebuildPotential()');
+  check('materials');
+  g.eval('zeno.on = true; zeno.x = 100.3; zeno.y = 57.7; rebuildPotential()');
+  assert.ok(check('Zeno ring').zring > 100, 'the ring is there');
+  g.eval('noiseAmp = 0.9; simTime = 321.5; rebuildPotential()'); check('mic noise');
+  g.eval('zeno.on = false; noiseAmp = 0; rebuildPotential()'); check('noise off again');
+});

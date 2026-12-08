@@ -425,28 +425,41 @@ const noiseWaves = Array.from({ length: 6 }, () => {
   return { kx: k * Math.cos(a), ky: k * Math.sin(a), w: 0.02 + Math.random() * 0.05, ph: Math.random() * 6.28 };
 });
 let noiseAmp = 0, noiseWasOn = false, simTime = 0;
+// The noise is a sum of plane waves cos(kx·x + θ(y, t)). Split as cos(kx·x)cos θ − sin(kx·x)sin θ, the x part is
+// fixed, so a rebuild (every frame while the mic is on) needs a few multiply-adds per cell instead of six cosines.
+const NW = noiseWaves.length, noiseCX = new Float64Array(NW * NX), noiseSX = new Float64Array(NW * NX);
+noiseWaves.forEach((w, n) => { for (let i = 0; i < NX; i++) { noiseCX[n * NX + i] = Math.cos(w.kx * i); noiseSX[n * NX + i] = Math.sin(w.kx * i); } });
+const noiseCY = new Float64Array(NW), noiseSY = new Float64Array(NW);
 
 function rebuildPotential() {
   const useNoise = noiseAmp > 0.01;
+  // First the potential V, a row at a time: scene + walls, the Zeno ring (only on rows it reaches), the mic noise.
   for (let j = 0; j < NY; j++) {
-    const y = (j + 0.5) * DY;
-    for (let i = 0; i < NX; i++) {
-      const k = j * NX + i;
-      let V = Vbase[k] + Vwall[k];
-      if (zeno.on) {                     // the Zeno wall: a smooth ring at the detector edge
+    const y = (j + 0.5) * DY, row = j * NX;
+    for (let i = 0; i < NX; i++) Vtot[row + i] = Vbase[row + i] + Vwall[row + i];
+    if (zeno.on && Math.abs(y - zeno.y) < ZENO_R + 8) {   // the Zeno wall: a smooth ring at the detector edge
+      for (let i = 0; i < NX; i++) {
         const dx = i + 0.5 - zeno.x, dz = y - zeno.y;
         const r = Math.sqrt(dx * dx + dz * dz) - ZENO_R - 3;   // just outside the measured disc (r < R + 1)
-        if (r > -5 && r < 5) V += WALL_V * Math.exp(-r * r / 3);
+        if (r > -5 && r < 5) Vtot[row + i] += WALL_V * Math.exp(-r * r / 3);
       }
-      if (useNoise) {
-        let s = 0;
-        for (const w of noiseWaves) s += Math.cos(w.kx * i + w.ky * y - w.w * simTime + w.ph);
-        V += noiseAmp * s * 0.41;
-      }
-      const ph = -V * DT / 2, damp = Gwall[k] ? Math.exp(-Gwall[k] * DT / 4) : 1;   // applied twice per step
-      Vtot[k] = V; Damp[k] = damp; PcU[k] = Math.cos(ph); PsU[k] = Math.sin(ph);
-      Pc[k] = PcU[k] * damp; Ps[k] = PsU[k] * damp;
     }
+    if (useNoise) {
+      for (let n = 0; n < NW; n++) {
+        const w = noiseWaves[n], th = w.ky * y - w.w * simTime + w.ph; noiseCY[n] = Math.cos(th); noiseSY[n] = Math.sin(th);
+      }
+      for (let i = 0; i < NX; i++) {
+        let s = 0;
+        for (let n = 0, o = i; n < NW; n++, o += NX) s += noiseCX[o] * noiseCY[n] - noiseSX[o] * noiseSY[n];
+        Vtot[row + i] += noiseAmp * s * 0.41;
+      }
+    }
+  }
+  // Then the half-step phase factors e^(−iV·DT/2), and the decay or gain of absorbers and amplifiers.
+  for (let k = 0; k < N; k++) {
+    const ph = -Vtot[k] * DT / 2, damp = Gwall[k] ? Math.exp(-Gwall[k] * DT / 4) : 1;   // applied twice per step
+    const c = Math.cos(ph), sn = Math.sin(ph);
+    Damp[k] = damp; PcU[k] = c; PsU[k] = sn; Pc[k] = c * damp; Ps[k] = sn * damp;
   }
   noiseWasOn = useNoise;
   forcesDirty = true;
