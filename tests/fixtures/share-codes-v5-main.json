@@ -1,0 +1,265 @@
+[
+ {
+  "name": "free scene as loaded",
+  "code": "qBQAARAEDgIACAiDNTIVrHKWwhDw8IDOzepTkWlB7PDw",
+  "expect": {
+   "scene": "free",
+   "forces": 0,
+   "tempo": 128,
+   "cells": {
+    "same": 32768
+   },
+   "waves": [
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.30001,
+     "fy": 0.42,
+     "kx": 0.95,
+     "ky": 0.12,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.70001,
+     "fy": 0.58,
+     "kx": -0.95,
+     "ky": -0.12,
+     "sx": 6,
+     "sy": 6
+    }
+   ]
+  }
+ },
+ {
+  "name": "double slit, untouched",
+  "code": "qBQEARAEDgIACAA",
+  "expect": {
+   "scene": "slit",
+   "forces": 0,
+   "tempo": 128,
+   "cells": {
+    "same": 32768
+   },
+   "waves": []
+  }
+ },
+ {
+  "name": "tunnel with every material, spin throws, push forces, 174 BPM",
+  "code": "qBQIBcokDA4ABAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgNEBQQDtgEAAgNDBQYDtQEAAgNDBQcDtAEAAgNDBQkDsgEAAgNDBQoDsQEAAgNEBQoDsAEAAgNFBQoDrwEAAgNHBQoDrQEAAgNIBQoDUgE2AyQAAgNJBQoDUQE2AyQAAgNKBQoDUAE2AyQAAgNMBQoDTgE2AyQAAgNNBQoDpwEAAgNOBQoDpgEAAgNPBQoDpQEAAgNRBQoDowEAAgNSBQoDogEAAgNTBQoDoQEAAgNUBQkDoQEAAgNWBQcDoQEAAgNXBQYDoQEAAgNYBQQDogEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgO4AQQEA0IAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgMwBjYDUQQGA0EAAgMvBjgDUAQGA0EAAgMvBjgDUAQGA0EAAgMvBjgDUAQGA0EAAgMvBjgDUAQGA0EAAgMwBjYDUQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO3AQQGA0EAAgO4AQQEA0IAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAID_gEAAgP-AQACA_4BAAIDfgMqADIAgLmo0nU8PB3_xwBA0lkupjw8IAAeADCwh7CHPDw",
+  "expect": {
+   "scene": "tunnel",
+   "forces": 1,
+   "tempo": 174,
+   "cells": {
+    "same": 31560,
+    "0/0": 256,
+    "0/0.5": 192,
+    "6/0": 216,
+    "0.35/0": 212,
+    "0/-0.12": 332
+   },
+   "waves": [
+    {
+     "p": 2,
+     "m": 1,
+     "fx": 0.19532,
+     "fy": 0.50001,
+     "kx": 1.0425,
+     "ky": -0.2606,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 5,
+     "m": -1,
+     "fx": 0.78125,
+     "fy": 0.25,
+     "kx": -0.9774,
+     "ky": 0.9774,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.11719,
+     "fy": 0.1875,
+     "kx": 0.1968,
+     "ky": 0.1968,
+     "sx": 6,
+     "sy": 6
+    }
+   ]
+  }
+ },
+ {
+  "name": "trap at 60 BPM with pull forces",
+  "code": "qBQMCAAEDgIACAyCPQgCAAIAAgD4-IHC9AIAAgACAPj4hAIAzM3CXAIA-Pg",
+  "expect": {
+   "scene": "trap",
+   "forces": 2,
+   "tempo": 60,
+   "cells": {
+    "same": 32768
+   },
+   "waves": [
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.26,
+     "fy": 0.50001,
+     "kx": 0,
+     "ky": 0,
+     "sx": 6.2,
+     "sy": 6.2
+    },
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.74,
+     "fy": 0.50001,
+     "kx": 0,
+     "ky": 0,
+     "sx": 6.2,
+     "sy": 6.2
+    },
+    {
+     "p": 1,
+     "m": 0,
+     "fx": 0.50001,
+     "fy": 0.2,
+     "kx": 0.6,
+     "ky": 0,
+     "sx": 6.2,
+     "sy": 6.2
+    }
+   ]
+  }
+ },
+ {
+  "name": "stadium at 200 BPM, eraser hole",
+  "code": "qBQQAjBkD5XUAAwP9AQADA_0BAAMD_QEAAwP9AQADA_0BAAMD_QEAAwP9AQADA_0BAAMD_QEAAwP9AQADA_0BAAMDmHQBID1qbpIoo3yVPDw",
+  "expect": {
+   "scene": "stadium",
+   "forces": 0,
+   "tempo": 200,
+   "cells": {
+    "same": 32732,
+    "0/0": 36
+   },
+   "waves": [
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.415,
+     "fy": 0.572,
+     "kx": 0.9,
+     "ky": 0.55,
+     "sx": 6,
+     "sy": 6
+    }
+   ]
+  }
+ },
+ {
+  "name": "challenge level 1 with one throw",
+  "code": "qBQYARAEDgIACASDXIwCA0rD0gTw8",
+  "expect": {
+   "scene": "level",
+   "forces": 0,
+   "tempo": 128,
+   "cells": {
+    "same": 32768
+   },
+   "waves": [
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.14,
+     "fy": 0.50001,
+     "kx": 1.2498,
+     "ky": 0.05,
+     "sx": 6,
+     "sy": 6
+    }
+   ]
+  }
+ },
+ {
+  "name": "free space, six colours, no walls",
+  "code": "qBQAARAEDgIACBiAAHgBANKEAgDw8IQA8AFAuoTaCPDwiAFoAYB6haoQ8PCMAeABwA6Gahjw8JP-VAIDgoMSIPDwl_7P_j7Sg54o8PA",
+  "expect": {
+   "scene": "free",
+   "forces": 0,
+   "tempo": 128,
+   "cells": {
+    "same": 32768
+   },
+   "waves": [
+    {
+     "p": 0,
+     "m": 0,
+     "fx": 0.11719,
+     "fy": 0.25,
+     "kx": 0.85,
+     "ky": 0,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 1,
+     "m": 0,
+     "fx": 0.23438,
+     "fy": 0.3125,
+     "kx": 0.8494,
+     "ky": 0.0566,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 2,
+     "m": 0,
+     "fx": 0.35157,
+     "fy": 0.37501,
+     "kx": 0.8478,
+     "ky": 0.113,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 3,
+     "m": 0,
+     "fx": 0.46876,
+     "fy": 0.43751,
+     "kx": 0.8451,
+     "ky": 0.169,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 4,
+     "m": 0,
+     "fx": 0.58593,
+     "fy": 0.50001,
+     "kx": 0.8416,
+     "ky": 0.2244,
+     "sx": 6,
+     "sy": 6
+    },
+    {
+     "p": 5,
+     "m": 0,
+     "fx": 0.70312,
+     "fy": 0.56249,
+     "kx": 0.8372,
+     "ky": 0.2791,
+     "sx": 6,
+     "sy": 6
+    }
+   ]
+  }
+ }
+]

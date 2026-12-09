@@ -73,6 +73,37 @@
   button:disabled, select:disabled, input:disabled { opacity: .35; cursor: default; }
   #timeSlider { width: 110px; accent-color: var(--accent); margin: 0 6px; }
   button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* challenges: stars, level select, intro card and the level-complete panel */
+  .stars { color: #ffcb55; letter-spacing: .08em; white-space: nowrap; }
+  .stars.big { font-size: 26px; letter-spacing: .12em; text-shadow: 0 0 14px rgba(255, 203, 85, .55); }
+  .dim { color: var(--dim) !important; font-size: 13px; }
+  .grow { flex: 1; }
+  #hint .hinttext { color: #ffd88a; }
+  #levels .card { width: min(760px, 100%); }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+  .lv { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; min-height: 84px; text-align: left;
+    white-space: normal; border-radius: 12px; background: rgba(40, 52, 90, .35); box-shadow: inset 0 0 0 1px var(--line); }
+  .lv:hover { background: rgba(60, 76, 128, .5); }
+  .lv .num { font-size: 11px; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+  .lv .nm { font-weight: 600; font-size: 14px; line-height: 1.25; }
+  .lv .res { font-size: 12px; color: var(--dim); margin-top: auto; }
+  .lv.done { box-shadow: inset 0 0 0 1px rgba(255, 203, 85, .35); }
+  .lv.current { box-shadow: inset 0 0 0 2px rgba(111, 227, 255, .7); }
+  .lv:disabled { opacity: .45; }
+  .lv:disabled .nm::before { content: "🔒 "; font-size: 12px; }
+  #intro .card { max-width: 460px; text-align: center; }
+  #intro .row { justify-content: center; margin-top: 14px; }
+  .kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .teach { color: var(--text) !important; font-size: 15px; }
+  #win { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -8px); z-index: 8;
+    opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; width: max-content; max-width: calc(100vw - 24px); }
+  #win.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  #win .card { background: rgba(12, 17, 34, .94); border: 1px solid rgba(255, 203, 85, .4); border-radius: 16px; padding: 12px 16px;
+    text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+  #win .wtitle { font-size: 17px; font-weight: 700; margin: 2px 0; }
+  #win .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { #win, #hint, #toast { transition: none; } }
   @media (max-width: 640px) {
     #title { display: none; }
     #hint { top: 10px; font-size: 12px; }
@@ -134,9 +165,11 @@
     <button id="energyBtn" title="Measure the energy of every particle in the trap">Measure energy</button>
     <button id="emitBtn" title="Create two particles at the centre that fly apart">Emit pair</button>
     <button id="collideBtn" title="Throw two separate particles at each other">Collide</button>
-    <button id="prevBtn" title="Previous challenge">◂ Prev</button>
-    <button id="restartBtn" title="Start this challenge again (R)">Restart</button>
-    <button id="nextBtn" title="Next challenge">Next ▸</button>
+    <button id="levelsBtn" title="All challenges, your stars and best results (L)">Levels</button>
+    <button id="prevBtn" title="Previous challenge" aria-label="Previous challenge">◂</button>
+    <button id="restartBtn" title="Start this challenge again from scratch (R)">Retry</button>
+    <button id="lvHintBtn" title="Show a hint for this challenge (I)">Hint</button>
+    <button id="nextBtn" title="Next challenge" aria-label="Next challenge">▸</button>
   </div>
   <div class="grp" id="timeGrp">
     <button id="rewindBtn" title="Run time backwards (B)">◀◀ Rewind</button>
@@ -167,6 +200,34 @@
   <h3>Load a setup</h3>
   <div class="row"><input id="loadCode" type="text" placeholder="Paste a code or link" aria-label="Setup code to load"><button id="loadBtn" class="primary">Load</button></div>
   <p id="loadMsg"></p>
+</div></div>
+
+<div id="levels" class="modal" role="dialog" aria-modal="true" aria-labelledby="levelsTitle"><div class="card">
+  <button class="close" id="levelsClose">Close ✕</button>
+  <h2 id="levelsTitle">Challenges</h2>
+  <p id="levelsSummary"></p>
+  <div id="levelGrid"></div>
+  <p class="dim">Each challenge has a par: a number of throws or tries, or a time.
+    <span class="stars">★★★</span> at or under par · <span class="stars">★★☆</span> a little over · <span class="stars">★☆☆</span> for finishing.
+    Finish a challenge to unlock the next one.</p>
+  <div class="row"><button id="sandboxBtn">Free play</button><span class="grow"></span><button id="resetProg">Reset progress…</button></div>
+</div></div>
+
+<div id="intro" class="modal" role="dialog" aria-modal="true" aria-labelledby="introName"><div class="card">
+  <div class="kicker" id="introNum"></div>
+  <h2 id="introName"></h2>
+  <p class="teach" id="introTeach"></p>
+  <p id="introGoal"></p>
+  <p class="dim" id="introPar"></p>
+  <div class="row"><button id="introGo" class="primary">Play ▸</button><button id="introLevels">Levels</button></div>
+</div></div>
+
+<div id="win" role="status" aria-live="polite"><div class="card">
+  <div class="stars big" id="winStars"></div>
+  <div class="wtitle" id="winTitle"></div>
+  <div class="dim" id="winDetail"></div>
+  <div class="row"><button id="winNext" class="primary">Next level ▸</button><button id="winRetry">Retry</button><button id="winLevels">Levels</button>
+    <button id="winClose" aria-label="Close">✕</button></div>
 </div></div>
 
 <div id="help" class="modal"><div class="card">
@@ -203,8 +264,14 @@
       likely the particle is there. Everything still works in 3D: throw, look, hold and draw on the floor.</li>
     <li><b>Time</b>: <b>◀◀ Rewind</b> runs time backwards, the speed button picks ¼× to 2×, and the slider jumps to any moment
       of the last few seconds. Play forwards from an earlier moment and you start a new timeline, so you can rewind and try again.</li>
-    <li><b>Challenges</b> (in the scene menu): six puzzles. Get enough of the cloud into the gold ring. On levels with a green pad,
-      every throw starts from the pad and your drag only sets direction and speed. <b>Restart</b> (<span class="k">R</span>) keeps what you drew.</li>
+    <li><b>Challenges</b> (in the scene menu, or <span class="k">L</span>): puzzles where you get enough of the cloud into the gold ring.
+      Finish one to unlock the next. On levels with a green pad, every throw starts from the pad and your drag only sets direction and speed.
+      <b>Retry</b> (<span class="k">R</span>) starts the level again from scratch, including what you drew; <b>Hint</b> (<span class="k">I</span>) gives you a nudge.
+      The level's own walls and materials can't be erased or painted over.</li>
+    <li><b>Stars</b>: every challenge has a <b>par</b>. Levels with a pad count your throws, levels with a Fire button count your tries,
+      and the rest are timed in game time from your first touch (the speed button doesn't change the clock).
+      <span class="stars">★★★</span> at or under par, <span class="stars">★★☆</span> a little over (up to two more throws or tries, or up to 1.5× the time),
+      <span class="stars">★☆☆</span> for finishing. Your best result and stars are saved in this browser.</li>
     <li><b>Share</b> gives you a code (or link) that rebuilds your walls and waves for someone else.</li>
     <li><b>Sound</b>: the particles make a song together, all locked to one beat. Cyan is an 808 kick, magenta a dubstep wobble bass,
       gold a snare, green a hi-hat, orange a chord stab and violet a synth lead. <b>Speed</b> picks the rhythm (slow = sparse, fast = busy), <b>direction</b> picks the note (right is the root note;
@@ -263,8 +330,8 @@
   <p><span class="k">Space</span> observe · <span class="k">1</span>–<span class="k">6</span> particle ·
     <span class="k">W</span> walls · <span class="k">E</span> erase · <span class="k">Q</span> play · <span class="k">F</span> fire ·
     <span class="k">P</span> phase · <span class="k">M</span> mic · <span class="k">S</span> sound · <span class="k">K</span> pause ·
-    <span class="k">V</span> spin · <span class="k">G</span> forces · <span class="k">N</span> energy · <span class="k">A</span> auto · <span class="k">R</span> restart level · <span class="k">B</span> rewind · <span class="k">D</span> 3D · <span class="k">,</span><span class="k">.</span> tempo · <span class="k">[</span><span class="k">]</span> speed ·
-    <span class="k">C</span> clear · <span class="k">H</span> help</p>
+    <span class="k">V</span> spin · <span class="k">G</span> forces · <span class="k">N</span> energy · <span class="k">A</span> auto · <span class="k">R</span> retry level · <span class="k">B</span> rewind · <span class="k">D</span> 3D · <span class="k">,</span><span class="k">.</span> tempo · <span class="k">[</span><span class="k">]</span> speed ·
+    <span class="k">C</span> clear · <span class="k">H</span> help · <span class="k">L</span> challenges · <span class="k">I</span> hint · <span class="k">Enter</span> start / next challenge</p>
 </div></div>
 
 <script>
@@ -301,7 +368,8 @@ function viewArea() {
   return { x: 0, y: hintBottom, w: W, h: Math.max(H * 0.45, top - 6 - hintBottom) };
 }
 {
-  const a = viewArea(), r = Math.min(a.w, a.h) / Math.max(a.w, a.h);
+  // A window with no size yet (e.g. a hidden iframe) would make this 0/0 = NaN, and NaN would spread to everything.
+  const a = viewArea(), r = a.w > 0 && a.h > 0 ? Math.min(a.w, a.h) / Math.max(a.w, a.h) : 9 / 16;
   LY = LX * Math.min(0.75, Math.max(0.5, r));
   DY = LY / NY;
 }
@@ -346,18 +414,41 @@ function fft1(re, im, off, stride, T, inverse) {
     re[a0] = r0 + r2; im[a0] = i0 + i2; re[a2] = r0 - r2; im[a2] = i0 - i2;
     re[a1] = r1 + t3r; im[a1] = i1 + t3i; re[a3] = r1 - t3r; im[a3] = i1 - t3i;
   }
-  for (let size = 8; size <= n; size <<= 1) {
-    const half = size >> 1, tstep = n / size, hs = half * stride;
-    for (let i = 0; i < n; i += size) {
+  // The remaining stages go two at a time ("radix-2²"): one sweep over the data instead of two, same twiddles.
+  let q = 4;                                     // sub-transforms of length q are done
+  const r22 = radix22;                           // (a local name: looked up once, not once per butterfly)
+  for (; 4 * q <= n; q <<= 2) {
+    const tstep = n / (4 * q), qs = q * stride;
+    for (let i = 0; i < n; i += 4 * q) {
       let a = off + i * stride;
-      for (let j = 0, k = 0; j < half; j++, k += tstep, a += stride) {
-        const b = a + hs, wr = ct[k], wi = sg * st[k];
-        const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
-        re[b] = re[a] - xr; im[b] = im[a] - xi;
-        re[a] += xr; im[a] += xi;
-      }
+      for (let j = 0, k = 0; j < q; j++, k += tstep, a += stride) r22(re, im, a, qs, ct[k], sg * st[k], ct[2 * k], sg * st[2 * k], sg);
     }
   }
+  if (2 * q === n) {                             // an odd number of stages: one last radix-2 stage
+    const hs = q * stride;
+    for (let j = 0, a = off; j < q; j++, a += stride) {
+      const b = a + hs, wr = ct[j], wi = sg * st[j];
+      const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - xr; im[b] = im[a] - xi;
+      re[a] += xr; im[a] += xi;
+    }
+  }
+}
+// Two radix-2 stages on the four points a, a+qs, a+2qs, a+3qs (each the start of a finished sub-transform of
+// length q): the stage of length 2q with twiddle w2 = W_2q^j, then the stage of length 4q with w1 = W_4q^j for
+// the first pair and W_4q^(j+q) = w1·(±i) for the second.
+function radix22(re, im, a, qs, w1r, w1i, w2r, w2i, sg) {
+  const a1 = a + qs, a2 = a1 + qs, a3 = a2 + qs;
+  const x1r = re[a1], x1i = im[a1], x3r = re[a3], x3i = im[a3];
+  const t1r = x1r * w2r - x1i * w2i, t1i = x1r * w2i + x1i * w2r;
+  const t3r = x3r * w2r - x3i * w2i, t3i = x3r * w2i + x3i * w2r;
+  const x0r = re[a], x0i = im[a], x2r = re[a2], x2i = im[a2];
+  const y0r = x0r + t1r, y0i = x0i + t1i, y1r = x0r - t1r, y1i = x0i - t1i;
+  const y2r = x2r + t3r, y2i = x2i + t3i, y3r = x2r - t3r, y3i = x2i - t3i;
+  const u2r = y2r * w1r - y2i * w1i, u2i = y2r * w1i + y2i * w1r;
+  const v3r = y3r * w1r - y3i * w1i, v3i = y3r * w1i + y3i * w1r, u3r = -sg * v3i, u3i = sg * v3r;   // × (±i)
+  re[a] = y0r + u2r; im[a] = y0i + u2i; re[a2] = y0r - u2r; im[a2] = y0i - u2i;
+  re[a1] = y1r + u3r; im[a1] = y1i + u3i; re[a3] = y1r - u3r; im[a3] = y1i - u3i;
 }
 // Transform along y for all columns at once: each butterfly combines two whole rows,
 // so the inner loop runs over contiguous memory (much kinder to the cache than strided columns).
@@ -370,18 +461,26 @@ function fftCols(re, im, inverse) {
       t = im[a]; im[a] = im[b]; im[b] = t;
     }
   }
-  for (let size = 2; size <= n; size <<= 1) {
-    const half = size >> 1, tstep = n / size;
-    for (let i = 0; i < n; i += size) {
-      for (let j = 0, k = 0; j < half; j++, k += tstep) {
-        const wr = ct[k], wi = sg * st[k];
-        let a = (i + j) * NX, b = a + half * NX;
-        for (let x = 0; x < NX; x++, a++, b++) {
-          const br = re[b], bi = im[b];
-          const xr = br * wr - bi * wi, xi = br * wi + bi * wr;
-          re[b] = re[a] - xr; im[b] = im[a] - xi;
-          re[a] += xr; im[a] += xi;
-        }
+  let q = 1;                                     // two stages per sweep, as in fft1
+  const r22 = radix22;
+  for (; 4 * q <= n; q <<= 2) {
+    const tstep = n / (4 * q), qs = q * NX;
+    for (let i = 0; i < n; i += 4 * q) {
+      for (let j = 0, k = 0; j < q; j++, k += tstep) {
+        const w1r = ct[k], w1i = sg * st[k], w2r = ct[2 * k], w2i = sg * st[2 * k];
+        for (let x = 0, a = (i + j) * NX; x < NX; x++, a++) r22(re, im, a, qs, w1r, w1i, w2r, w2i, sg);
+      }
+    }
+  }
+  if (2 * q === n) {
+    for (let j = 0; j < q; j++) {
+      const wr = ct[j], wi = sg * st[j];
+      let a = j * NX, b = a + q * NX;
+      for (let x = 0; x < NX; x++, a++, b++) {
+        const br = re[b], bi = im[b];
+        const xr = br * wr - bi * wi, xi = br * wi + bi * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi;
+        re[a] += xr; im[a] += xi;
       }
     }
   }
@@ -424,28 +523,41 @@ const noiseWaves = Array.from({ length: 6 }, () => {
   return { kx: k * Math.cos(a), ky: k * Math.sin(a), w: 0.02 + Math.random() * 0.05, ph: Math.random() * 6.28 };
 });
 let noiseAmp = 0, noiseWasOn = false, simTime = 0;
+// The noise is a sum of plane waves cos(kx·x + θ(y, t)). Split as cos(kx·x)cos θ − sin(kx·x)sin θ, the x part is
+// fixed, so a rebuild (every frame while the mic is on) needs a few multiply-adds per cell instead of six cosines.
+const NW = noiseWaves.length, noiseCX = new Float64Array(NW * NX), noiseSX = new Float64Array(NW * NX);
+noiseWaves.forEach((w, n) => { for (let i = 0; i < NX; i++) { noiseCX[n * NX + i] = Math.cos(w.kx * i); noiseSX[n * NX + i] = Math.sin(w.kx * i); } });
+const noiseCY = new Float64Array(NW), noiseSY = new Float64Array(NW);
 
 function rebuildPotential() {
   const useNoise = noiseAmp > 0.01;
+  // First the potential V, a row at a time: scene + walls, the Zeno ring (only on rows it reaches), the mic noise.
   for (let j = 0; j < NY; j++) {
-    const y = (j + 0.5) * DY;
-    for (let i = 0; i < NX; i++) {
-      const k = j * NX + i;
-      let V = Vbase[k] + Vwall[k];
-      if (zeno.on) {                     // the Zeno wall: a smooth ring at the detector edge
+    const y = (j + 0.5) * DY, row = j * NX;
+    for (let i = 0; i < NX; i++) Vtot[row + i] = Vbase[row + i] + Vwall[row + i];
+    if (zeno.on && Math.abs(y - zeno.y) < ZENO_R + 8) {   // the Zeno wall: a smooth ring at the detector edge
+      for (let i = 0; i < NX; i++) {
         const dx = i + 0.5 - zeno.x, dz = y - zeno.y;
         const r = Math.sqrt(dx * dx + dz * dz) - ZENO_R - 3;   // just outside the measured disc (r < R + 1)
-        if (r > -5 && r < 5) V += WALL_V * Math.exp(-r * r / 3);
+        if (r > -5 && r < 5) Vtot[row + i] += WALL_V * Math.exp(-r * r / 3);
       }
-      if (useNoise) {
-        let s = 0;
-        for (const w of noiseWaves) s += Math.cos(w.kx * i + w.ky * y - w.w * simTime + w.ph);
-        V += noiseAmp * s * 0.41;
-      }
-      const ph = -V * DT / 2, damp = Gwall[k] ? Math.exp(-Gwall[k] * DT / 4) : 1;   // applied twice per step
-      Vtot[k] = V; Damp[k] = damp; PcU[k] = Math.cos(ph); PsU[k] = Math.sin(ph);
-      Pc[k] = PcU[k] * damp; Ps[k] = PsU[k] * damp;
     }
+    if (useNoise) {
+      for (let n = 0; n < NW; n++) {
+        const w = noiseWaves[n], th = w.ky * y - w.w * simTime + w.ph; noiseCY[n] = Math.cos(th); noiseSY[n] = Math.sin(th);
+      }
+      for (let i = 0; i < NX; i++) {
+        let s = 0;
+        for (let n = 0, o = i; n < NW; n++, o += NX) s += noiseCX[o] * noiseCY[n] - noiseSX[o] * noiseSY[n];
+        Vtot[row + i] += noiseAmp * s * 0.41;
+      }
+    }
+  }
+  // Then the half-step phase factors e^(−iV·DT/2), and the decay or gain of absorbers and amplifiers.
+  for (let k = 0; k < N; k++) {
+    const ph = -Vtot[k] * DT / 2, damp = Gwall[k] ? Math.exp(-Gwall[k] * DT / 4) : 1;   // applied twice per step
+    const c = Math.cos(ph), sn = Math.sin(ph);
+    Damp[k] = damp; PcU[k] = c; PsU[k] = sn; Pc[k] = c * damp; Ps[k] = sn * damp;
   }
   noiseWasOn = useNoise;
   forcesDirty = true;
@@ -566,10 +678,12 @@ function tlRestore(sn) {
   });
 }
 const snapsAt = t => tl.snaps.filter(s => Math.abs(s.t - t) < 1e-6);
-function tlReset() { tl.t = 0; tl.max = 0; tl.lastSnap = 0; tl.snaps = []; tl.rewinding = false; tl.atPre = null; tlSnap(); }
+function tlReset() { tl.t = 0; tl.max = 0; tl.lastSnap = 0; tl.snaps = []; tl.atPre = null; stopRewind(); tlSnap(); }
+// Anything that changes the state stops a rewind, and then the Rewind button must stop looking pressed.
+function stopRewind() { if (tl.rewinding) { tl.rewinding = false; syncButtons(); } }
 // Playing forwards (or changing something) from an earlier moment: forget the old future.
 function tlBranch() {
-  tl.rewinding = false;
+  stopRewind();
   if (tl.t < tl.max - 1e-6 || tl.atPre !== null) {
     const keepAtNow = tl.atPre === tl.t ? 1 : Infinity;   // undone event: drop its "after" snapshot
     let seen = 0;
@@ -884,9 +998,10 @@ const exp = { mode: null, running: false, auto: false, wait: 0, t: 0, watch: fal
   Xb: 0, thick: 3, slitY: [], slitW: 5, x0: 0, k: 1.15, tPass: 0, tWatch: 0, splitX: NX / 2, readout: null };
 let scene = 'free';
 
-function setWallRect(x0, x1, y0, y1, V) {
+// A rectangle of wall (potential V) or, with G, of material: G > 0 absorbs, G < 0 amplifies (see BRUSH).
+function setWallRect(x0, x1, y0, y1, V, G = 0) {
   for (let j = 0; j < NY; j++) { const y = (j + 0.5) * DY; if (y < y0 || y > y1) continue;
-    for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(NX - 1, Math.ceil(x1)); i++) if (i + 0.5 >= x0 && i + 0.5 <= x1) Vwall[j * NX + i] = V; }
+    for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(NX - 1, Math.ceil(x1)); i++) if (i + 0.5 >= x0 && i + 0.5 <= x1) { Vwall[j * NX + i] = V; Gwall[j * NX + i] = G; } }
 }
 function wallsChanged() {
   potentialDirty = true; wallVersion++; wallImgDirty = true;
@@ -902,10 +1017,11 @@ function addWave(p, x0, y0, kx, ky, sx, sy = sx, m = 0) {
   addPacket(p, x0, y0, kx, ky, sx, sy, false, m);
 }
 const SCENES = ['free', 'slit', 'tunnel', 'trap', 'stadium', 'pair', 'level'];
-const sceneWalls = new Float64Array(N);
+const sceneWalls = new Float64Array(N), sceneGains = new Float64Array(N);
 
 function setScene(name, restore = null) {
   scene = name;
+  hideWin(); hideIntro();
   for (const p of particles) p.clear();
   waveLog.length = 0; pair.active = false; herm = null; lastThrow.fill(null);
   Vbase.fill(0); Vwall.fill(0); Gwall.fill(0);
@@ -959,9 +1075,11 @@ function setScene(name, restore = null) {
     emitPair();
   } else if (name === 'level') {
     tool = 'play'; current = 0; spin = 0; forces = 0; forcesDirty = true; autoThrow = false;
+    if (restore && restore.level != null) level.idx = Math.min(LEVELS.length - 1, restore.level);
     buildLevel();
   }
   sceneWalls.set(Vwall);                   // remember the scene's own walls, so a share code only stores your edits
+  sceneGains.set(Gwall);                   // (and, in a level, so drawing can't change the level's own pieces)
   if (restore) {
     if (restore.walls) for (let k = 0; k < N; k++) if (!Number.isNaN(restore.walls[k])) { Vwall[k] = restore.walls[k]; Gwall[k] = restore.gains[k]; }
     forces = restore.forces; forcesDirty = true;
@@ -976,7 +1094,8 @@ function setScene(name, restore = null) {
   $('#expGrp').style.display = Object.values(show).some(Boolean) ? 'flex' : 'none';
   for (const id of ['#spinBtn', '#forceBtn', '#repeatBtn']) $(id).disabled = name === 'pair' || lv;
   if (!lv) { $('#drawSel').disabled = name === 'pair'; document.querySelectorAll('#drawSel option').forEach(o => { o.disabled = false; }); }
-  document.querySelectorAll('.sw').forEach(b => { b.disabled = lv && b.dataset.p !== '0'; });
+  document.querySelectorAll('.sw').forEach(b => { b.disabled = lv && +b.dataset.p !== current; });
+  document.body.classList.toggle('in-level', lv);
   syncButtons();
   updateHint();
   layout();   // the toolbar and hint may have changed height
@@ -1201,27 +1320,45 @@ function pairObserve() {                   // find both at once, jointly sampled
 // Each level: a goal ring (get `need` of the cyan particle's probability inside it), an optional launch pad
 // (throws always start there; your drag only sets direction and speed), which materials you may draw,
 // and a build() that lays out the walls. Coordinates are fractions of the box.
+// Optional: start() puts particles in place (again before every throw), fire() is what the Fire button releases,
+// throwColor is the particle the pad throws, forces presets push (1) or pull (2) between colors.
+// Scoring: every level has a par. Levels with a pad count throws, levels with Fire count tries, the rest are timed
+// in game time (so the speed button doesn't change the clock). See scoreKind() and starsFor().
+// `id` names the level in saved progress. Only ever APPEND levels: saves from v1.0 ('qf-levels') store finished levels
+// by their position in this list, so the first six must keep their order and goals.
 const LEVELS = [
-  { name: 'First throw', text: 'Throw from the green pad so that half the cloud lands in the gold ring.',
-    pad: [0.14, 0.5], goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true },
-  { name: 'Bank shot', text: 'A wall is in the way. Bounce off the frame, or draw your own walls to steer around it.',
-    pad: [0.14, 0.5], goal: [0.82, 0.5, 0.15], need: 0.3, tools: ['wall', 'erase'], frame: true,
+  { id: 'first-throw', name: 'First throw', text: 'Throw from the green pad so that half the cloud lands in the gold ring.',
+    teach: 'Drag from anywhere: the direction and length of your drag set where the wave goes and how fast.',
+    hint: 'A medium-length drag straight towards the ring is plenty.',
+    par: 1, pad: [0.14, 0.5], goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true },
+  { id: 'bank-shot', name: 'Bank shot', text: 'A wall is in the way. Bounce off the frame, or draw your own walls to steer around it.',
+    teach: 'Waves bounce off walls like light off a mirror: the angle in equals the angle out.',
+    hint: 'Aim at the top edge, about halfway along, so the wave bounces over the wall and comes down into the ring.',
+    par: 2, pad: [0.14, 0.5], goal: [0.82, 0.5, 0.15], need: 0.3, tools: ['wall', 'erase'], frame: true,
     build() { setWallRect(LX * 0.48, LX * 0.48 + 3, LY * 0.22, LY * 0.78, WALL_V); } },
-  { name: 'Through the wall', text: 'This wall is too high to climb, but a wave can leak through. Throw hard!',
-    pad: [0.16, 0.5], goal: [0.75, 0.5, 0.24], need: 0.15, tools: [], frame: true,
+  { id: 'through-the-wall', name: 'Through the wall', text: 'This wall is too high to climb, but a wave can leak through. Throw hard!',
+    teach: 'Quantum tunneling: a wave can leak through a thin wall it could never climb over.',
+    hint: 'Make the longest drag you can, straight at the ring.',
+    par: 1, pad: [0.16, 0.5], goal: [0.75, 0.5, 0.24], need: 0.15, tools: [], frame: true,
     // just above the energy of the fastest possible throw (which depends on the screen's grid), so it's pure tunneling
     build() { setWallRect(LX * 0.5, LX * 0.5 + 2, -1, LY + 1, 0.5 * K_MAX * K_MAX + 0.07); } },
-  { name: 'Bounce it home', text: 'The amber gate turns slow waves back. Throw gently so it bounces into the ring.',
-    pad: [0.12, 0.3], goal: [0.14, 0.72, 0.18], need: 0.3, tools: [], frame: false,
+  { id: 'bounce-it-home', name: 'Bounce it home', text: 'The amber gate turns slow waves back. Throw gently so it bounces into the ring.',
+    teach: 'An energy gate is a low hill: fast waves roll over it, slow ones roll back.',
+    hint: 'Short drag, aimed a little downwards at the gate, so it comes back under the wall.',
+    par: 2, pad: [0.12, 0.3], goal: [0.14, 0.72, 0.18], need: 0.3, tools: [], frame: false,
     build() {
       setWallRect(-1, LX * 0.3, LY * 0.5 - 1.5, LY * 0.5 + 1.5, WALL_V);
       setWallRect(LX * 0.42, LX * 0.42 + 6, -1, LY + 1, GATE_V);
     } },
-  { name: 'Steer with your eyes', text: 'No throwing here. Press and hold on the cloud, then slowly drag it into the ring.',
-    pad: null, goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true,
+  { id: 'steer-with-your-eyes', name: 'Steer with your eyes', text: 'No throwing here. Press and hold on the cloud, then slowly drag it into the ring.',
+    teach: 'The quantum Zeno effect: a particle you keep watching can\'t wander off.',
+    hint: 'Hold right on the bright middle of the cloud and move slowly. Too fast and it slips out of your gaze.',
+    par: 8, pad: null, goal: [0.8, 0.5, 0.15], need: 0.5, tools: [], frame: true,
     start() { addPacket(particles[0], LX * 0.2, LY * 0.5, 0, 0, 5, 5, true); } },
-  { name: 'Tip the odds', text: 'The particle splits two ways. Draw amplifiers so it ends up in the gold ring 60% of the time. Press Fire to release it.',
-    pad: null, goal: [0.75, 0.24, 0.17], decoy: [0.75, 0.76, 0.17], need: 0.6, tools: ['amp', 'absorb', 'erase'], frame: true,
+  { id: 'tip-the-odds', name: 'Tip the odds', text: 'The particle splits two ways. Draw amplifiers so it ends up in the gold ring 60% of the time. Press Fire to release it.',
+    teach: 'An amplifier makes the path through it more likely, at the expense of every other path.',
+    hint: 'Paint a thick amplifier blob on the upper path, between the start and the gold ring, then press Fire.',
+    par: 1, pad: null, goal: [0.75, 0.24, 0.17], decoy: [0.75, 0.76, 0.17], need: 0.6, tools: ['amp', 'absorb', 'erase'], frame: true,
     fire() {
       const p = particles[0];
       const dx = LX * 0.6, dy = LY * 0.26, k = 0.95, ky = k * dy / dx;   // aimed at the two ring centres
@@ -1229,14 +1366,95 @@ const LEVELS = [
       addPacket(p, LX * 0.2, LY * 0.5, k, ky, PACKET_SIGMA);
     } },
 ];
-const level = { idx: 0, throws: 0, won: false, best: 0 };
-let levelDone = {};
-try { levelDone = JSON.parse(localStorage.getItem('qf-levels') || '{}'); } catch (err) { levelDone = {}; }
+const level = { idx: 0, throws: 0, tries: 0, time: 0, clock: false, won: false, best: 0, result: null, hint: false };
 const LV = () => LEVELS[level.idx];
 const lvPt = ([fx, fy]) => [fx * LX, fy * LY];
+
+// ---- scoring: par and stars
+const scoreKind = L => L.pad ? 'throws' : L.fire ? 'tries' : 'time';
+function fmtScore(L, v) {
+  if (v === null || v === undefined) return '–';
+  const kind = scoreKind(L);
+  if (kind === 'time') return v.toFixed(1) + ' s';
+  return v + ' ' + (kind === 'throws' ? (v === 1 ? 'throw' : 'throws') : (v === 1 ? 'try' : 'tries'));
+}
+// 3 stars at or under par, 2 stars a little over (up to 2 more throws/tries, or 50% more time), 1 star for finishing.
+function starsFor(L, v) {
+  if (scoreKind(L) === 'time') return v <= L.par + 1e-9 ? 3 : v <= L.par * 1.5 + 1e-9 ? 2 : 1;
+  return v <= L.par ? 3 : v <= L.par + 2 ? 2 : 1;
+}
+const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+// The result of the level being played right now: throws, tries or game seconds.
+function levelScore(L = LV()) {
+  const kind = scoreKind(L);
+  return kind === 'throws' ? level.throws : kind === 'tries' ? level.tries : Math.round(level.time / SIM_SPEED * 10) / 10;
+}
+
+// ---- saved progress
+// 'qf-progress' = { v: 1, levels: { <level id>: { done, stars, best } }, last: <level id> }. `v` is the format
+// version: a future format should read older versions in loadProgress() and convert them. v1.0 of the game saved
+// 'qf-levels' = { <index>: true } for finished levels; that key is merged in on every load and kept up to date, so
+// nothing is ever lost and an older copy of the game still sees what you finished. Unknown ids (levels from a newer
+// version) are kept as they are. If the saved data can't be read it's copied to 'qf-progress-backup' first.
+const PROGRESS_KEY = 'qf-progress', LEGACY_KEY = 'qf-levels', PROGRESS_VERSION = 1;
+function storeGet(key) { try { return localStorage.getItem(key); } catch (err) { return null; } }
+function storeSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (err) { return false; } }
+function cleanEntry(e) {
+  const done = !!(e && e.done), stars = Math.max(done ? 1 : 0, Math.min(3, Math.round(+(e && e.stars)) || 0));
+  const best = e && typeof e.best === 'number' && Number.isFinite(e.best) && e.best >= 0 ? e.best : null;
+  return { done, stars: done ? stars : 0, best: done ? best : null };
+}
+function loadProgress() {
+  const prog = { v: PROGRESS_VERSION, levels: {}, last: null };
+  const raw = storeGet(PROGRESS_KEY);
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object' || !d.levels || typeof d.levels !== 'object') throw new Error('bad progress');
+      for (const id in d.levels) prog.levels[id] = cleanEntry(d.levels[id]);
+      if (typeof d.last === 'string') prog.last = d.last;
+    } catch (err) { storeSet(PROGRESS_KEY + '-backup', raw); }
+  }
+  try {
+    const old = JSON.parse(storeGet(LEGACY_KEY) || 'null');
+    if (old && typeof old === 'object') for (const k in old) {
+      const L = /^\d+$/.test(k) ? LEVELS[+k] : null;
+      if (!L || !old[k]) continue;
+      const e = prog.levels[L.id] || (prog.levels[L.id] = cleanEntry(null));
+      if (!e.done) { e.done = true; e.stars = Math.max(1, e.stars); }
+    }
+  } catch (err) { /* unreadable old data: ignore it, but leave it where it is */ }
+  return prog;
+}
+let progress = loadProgress();
+function saveProgress() {
+  storeSet(PROGRESS_KEY, JSON.stringify(progress));
+  let old = null; try { old = JSON.parse(storeGet(LEGACY_KEY) || 'null'); } catch (err) { old = null; }
+  if (!old || typeof old !== 'object' || Array.isArray(old)) old = {};
+  LEVELS.forEach((L, i) => { if (isDone(i)) old[i] = true; });
+  storeSet(LEGACY_KEY, JSON.stringify(old));
+}
+const entryOf = i => progress.levels[LEVELS[i].id] || null;
+const isDone = i => !!(entryOf(i) && entryOf(i).done);
+const isUnlocked = i => i === 0 || isDone(i) || isDone(i - 1);
+// Prev/Next skip levels that are still locked (an old save can have gaps).
+function neighbourLevel(i, dir) { for (let j = i + dir; j >= 0 && j < LEVELS.length; j += dir) if (isUnlocked(j)) return j; return -1; }
+function resetProgress() {
+  progress = { v: PROGRESS_VERSION, levels: {}, last: null };
+  storeSet(PROGRESS_KEY, JSON.stringify(progress)); storeSet(LEGACY_KEY, '{}');
+}
+// Where "Challenges" starts: the level you played last, else the first one you haven't finished.
+function startLevel() {
+  const last = LEVELS.findIndex(L => L.id === progress.last);
+  if (last >= 0 && isUnlocked(last)) return last;
+  const open = LEVELS.findIndex((L, i) => isUnlocked(i) && !isDone(i));
+  return open >= 0 ? open : 0;
+}
+
 function buildLevel() {
   const L = LV();
-  level.throws = 0; level.won = false; level.best = 0;
+  Object.assign(level, { throws: 0, tries: 0, time: 0, clock: false, won: false, best: 0, result: null, hint: false });
+  current = L.throwColor || 0; forces = L.forces || 0; forcesDirty = true;
   if (L.frame) {                           // reflecting frame just inside the absorbing edge, for bank shots
     const m = 18, t = 3;
     setWallRect(m, LX - m, m, m + t, WALL_V); setWallRect(m, LX - m, LY - m - t, LY - m, WALL_V);
@@ -1264,21 +1482,31 @@ function goalProb(p, g) {
 function checkLevel() {
   const L = LV(), P = goalProb(particles[0], L.goal);
   level.best = Math.max(level.best, P);
-  if (!level.won && P >= L.need) {
-    level.won = true;
-    levelDone[level.idx] = true;
-    try { localStorage.setItem('qf-levels', JSON.stringify(levelDone)); } catch (err) { /* progress just won't be remembered */ }
-    const [gx, gy] = lvPt(L.goal);
-    for (let n = 0; n < 6; n++) rings.push({ x: gx + (Math.random() - 0.5) * 20, y: gy + (Math.random() - 0.5) * 20, t: -n * 0.12, col: [255, 210, 90], kind: 'hit' });
-    [0, 2, 4].forEach((d, n) => setTimeout(() => note(LY * (0.7 - n * 0.2), 0.2, 1.2), n * 140));
-    const t = level.throws;
-    updateHint();
-    toast(level.idx === LEVELS.length - 1 ? 'You finished every challenge!' :
-      `Level complete${L.pad ? ` in ${t} throw${t === 1 ? '' : 's'}` : ''}! Press Next.`);
-    syncButtons();
-  }
+  if (level.won || P < L.need) return;
+  level.won = true;
+  // score it and remember it (lower is better for throws, tries and time alike)
+  const score = levelScore(L), stars = starsFor(L, score);
+  const e = progress.levels[L.id] || (progress.levels[L.id] = cleanEntry(null));
+  const first = !e.done, newBest = e.best === null || score < e.best;
+  e.done = true; e.stars = Math.max(e.stars, stars); if (newBest) e.best = score;
+  progress.last = L.id;
+  saveProgress();
+  level.result = { score, stars, first, newBest, unlocked: first && level.idx + 1 < LEVELS.length };
+  const [gx, gy] = lvPt(L.goal);
+  for (let n = 0; n < 6; n++) rings.push({ x: gx + (Math.random() - 0.5) * 20, y: gy + (Math.random() - 0.5) * 20, t: -n * 0.12, col: [255, 210, 90], kind: 'hit' });
+  [0, 2, 4].forEach((d, n) => setTimeout(() => note(LY * (0.7 - n * 0.2), 0.2, 1.2), n * 140));
+  updateHint();
+  syncButtons();
+  showWin();
 }
-function gotoLevel(i) { level.idx = Math.max(0, Math.min(LEVELS.length - 1, i)); setScene('level'); }
+// Go to level i. Shows the level's intro card unless opts.intro is false (Retry skips it).
+function gotoLevel(i, opts = {}) {
+  level.idx = Math.max(0, Math.min(LEVELS.length - 1, i | 0));
+  hideWin();
+  setScene('level');
+  progress.last = LV().id; saveProgress();
+  if (opts.intro !== false) showIntro(); else hideIntro();
+}
 
 // ---------------------------------------------------------------- canvas & view transform
 const $ = s => document.querySelector(s);
@@ -1433,11 +1661,33 @@ function renderField() {
   fctx.putImageData(fimg, 0, 0);
 }
 
+// The pixel pass above is the costliest part of a frame, and while paused (or on a frame with no simulation
+// step) its result can't have changed unless something touched ψ. Rather than track every place that does,
+// compare a weighted checksum of each wavefunction (plus the view settings it depends on) with last time's.
+const SIG_W = new Float64Array(N);       // fixed pseudo-random weights, so no real change can cancel out
+{ let s = 1; for (let k = 0; k < N; k++) { s = s * 16807 % 2147483647; SIG_W[k] = s / 2147483647 - 0.5; } }
+const fieldSig = new Float64Array(4 + 2 * COLORS.length).fill(NaN), sigNow = new Float64Array(fieldSig.length);
+let fieldStale = true;                   // set when the simulation stepped: then there is nothing to compare
+function fieldNeedsRender() {
+  if (fieldStale) { fieldStale = false; fieldSig[0] = NaN; return true; }
+  sigNow[0] = phaseView ? 1 : 0; sigNow[1] = SCENES.indexOf(scene); sigNow[2] = exp.running ? 1 : 0; sigNow[3] = exp.splitX;
+  for (let q = 0; q < particles.length; q++) {
+    const p = particles[q], re = p.re, im = p.im;
+    let a = Infinity, b = Infinity;
+    if (p.active) { a = 0; b = 0; for (let k = 0; k < N; k++) { a += re[k] * SIG_W[k]; b += im[k] * SIG_W[k]; } }
+    sigNow[4 + 2 * q] = a; sigNow[5 + 2 * q] = b;
+  }
+  let same = true;
+  for (let i = 0; i < sigNow.length; i++) if (sigNow[i] !== fieldSig[i]) { same = false; break; }
+  if (!same) fieldSig.set(sigNow);
+  return !same;
+}
+
 function render(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.drawImage(bgCv, 0, 0);
-  if (scene === 'pair') renderPairField(); else renderField();
+  if (scene === 'pair') { renderPairField(); fieldStale = true; } else if (fieldNeedsRender()) renderField();
   if (wallImgDirty) drawWallImage();
 
   if (view3D) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawRidges(); }
@@ -1575,49 +1825,57 @@ function drawMeter() {
 // filling under each line hides the rows behind it. Height is the brightness of the 2D picture (so it works
 // for every scene and for Phase view); walls and materials stand up as low strips in their own colors.
 const MAT_COL = { wall: [150, 175, 255], gate: [255, 190, 90], absorb: [170, 110, 255], amp: [110, 255, 160] };
-function cellLook(i, j) {
-  const k = j * NX + i, o = k * 4, d = fimg.data;
-  let r = d[o], g = d[o + 1], b = d[o + 2], h = Hgt[k];
+// The look of cell (i, j) in 3D, written to out[o..o+3] as r, g, b, height: the 2D picture's colour and the
+// tone-mapped probability, with walls and materials standing up as low strips in their own colours.
+function cellLook(i, j, out, o) {
+  const k = j * NX + i, p = k * 4, d = fimg.data;
+  let r = d[p], g = d[p + 1], b = d[p + 2], h = Hgt[k];
   const V = Vwall[k], G = Gwall[k];
   if (V > 0 || G !== 0) {
     const c = G > 0 ? MAT_COL.absorb : G < 0 ? MAT_COL.amp : V < 0.5 ? MAT_COL.gate : MAT_COL.wall;
     const wh = V >= 3 ? 0.16 : 0.07;
     if (h < wh) { r = c[0]; g = c[1]; b = c[2]; h = wh; }
   }
-  return [r, g, b, h];
+  out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = h;
 }
+// One ridgeline's screen points and colours, reused for every line of every frame.
+const ridgeX = new Float64Array(NX), ridgeY = new Float64Array(NX), ridgeC = new Float64Array(4 * NX);
 function drawRidges() {
   const land = W >= H;
   const lines = land ? NY : NX, along = land ? NX : NY;
   const lstep = land ? 2 : 3, astep = land ? 2 : 1;
-  const pts = [], cols = [];
   for (let l = 0; l < lines; l += lstep) {                // far to near
-    let maxH = 0; pts.length = 0; cols.length = 0;
-    for (let a = 0; a < along; a += astep) {
+    let maxH = 0, count = 0;
+    for (let a = 0; a < along; a += astep, count++) {
       const i = land ? a : lines - 1 - l, j = land ? l : a;
-      const [r, g, b, h] = cellLook(i, j);
-      const [u, v] = physToUV(i + 0.5, (j + 0.5) * DY);
-      pts.push(proj(u, v, h)); cols.push([r, g, b, h]); maxH = Math.max(maxH, h);
+      cellLook(i, j, ridgeC, 4 * count);
+      const x = i + 0.5, y = (j + 0.5) * DY, h = ridgeC[4 * count + 3];
+      const u = land ? x / LX : y / LY, v = land ? y / LY : 1 - x / LX;   // as physToUV and proj, without arrays
+      const z = cam.Z1 + (1 - v) * (cam.Z0 - cam.Z1);
+      ridgeX[count] = cam.cx + (u - 0.5) * cam.wn * cam.Z1 / z;
+      ridgeY[count] = cam.hy + cam.k / z - h * cam.hs * cam.Z1 / z;
+      maxH = Math.max(maxH, h);
     }
     const [u0, v0] = physToUV(land ? 0.5 : (lines - 1 - l) + 0.5, land ? (l + 0.5) * DY : 0.5 * DY);
     const [uN, vN] = physToUV(land ? NX - 0.5 : (lines - 1 - l) + 0.5, land ? (l + 0.5) * DY : (NY - 0.5) * DY);
     const base0 = proj(u0, v0), baseN = proj(uN, vN);
     // occlude what's behind
     ctx.beginPath(); ctx.moveTo(base0[0], base0[1]);
-    for (const [x, y] of pts) ctx.lineTo(x, y);
+    for (let n = 0; n < count; n++) ctx.lineTo(ridgeX[n], ridgeY[n]);
     ctx.lineTo(baseN[0], baseN[1]); ctx.closePath();
     ctx.fillStyle = 'rgba(5,8,18,0.94)'; ctx.fill();
     // the ridge itself, colored along its length
-    const line = new Path2D(); pts.forEach(([x, y], n) => n ? line.lineTo(x, y) : line.moveTo(x, y));
+    const line = new Path2D(); line.moveTo(ridgeX[0], ridgeY[0]);
+    for (let n = 1; n < count; n++) line.lineTo(ridgeX[n], ridgeY[n]);
     const z = cam.Z1 + (1 - physToUV(...(land ? [0, (l + 0.5) * DY] : [lines - 1 - l, 0]))[1]) * (cam.Z0 - cam.Z1), near = cam.Z1 / z;
     if (maxH < 0.03) {
       ctx.strokeStyle = 'rgba(120,150,255,0.10)'; ctx.lineWidth = 0.8; ctx.stroke(line); continue;
     }
-    const grd = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
-    const every = Math.max(1, Math.floor(pts.length / 24));
-    for (let n = 0; n < pts.length; n += every) {
-      const [r, g, b, h] = cols[n], m = 255 / Math.max(40, r, g, b);
-      grd.addColorStop(n / (pts.length - 1), h < 0.03 ? 'rgba(120,150,255,0.12)' : `rgba(${r * m | 0},${g * m | 0},${b * m | 0},${Math.min(1, 0.25 + h)})`);
+    const grd = ctx.createLinearGradient(ridgeX[0], ridgeY[0], ridgeX[count - 1], ridgeY[count - 1]);
+    const every = Math.max(1, Math.floor(count / 24));
+    for (let n = 0; n < count; n += every) {
+      const r = ridgeC[4 * n], g = ridgeC[4 * n + 1], b = ridgeC[4 * n + 2], h = ridgeC[4 * n + 3], m = 255 / Math.max(40, r, g, b);
+      grd.addColorStop(n / (count - 1), h < 0.03 ? 'rgba(120,150,255,0.12)' : `rgba(${r * m | 0},${g * m | 0},${b * m | 0},${Math.min(1, 0.25 + h)})`);
     }
     ctx.strokeStyle = grd;
     ctx.globalCompositeOperation = 'lighter';
@@ -1626,10 +1884,12 @@ function drawRidges() {
     ctx.globalCompositeOperation = 'source-over';
   }
 }
+const look = new Float64Array(4);
 const heightAt = (x, y) => {
   if (!view3D) return 0;
   const i = Math.max(0, Math.min(NX - 1, x | 0)), j = Math.max(0, Math.min(NY - 1, (y / DY) | 0));
-  return cellLook(i, j)[3];
+  cellLook(i, j, look, 0);
+  return look[3];
 };
 
 // "Possibility dust": fresh random samples from |ψ|² every frame.
@@ -1828,6 +2088,7 @@ cv.addEventListener('pointerdown', e => {
   audioInit(); setPointer(e); lastInput = performance.now();
   if (!pointer.inside) return;
   cv.setPointerCapture(e.pointerId);
+  if (scene === 'level') level.clock = true;
   if (tool !== 'play') {
     if (scene === 'level' && !LV().tools.includes(tool)) { setTool('play'); return; }
     painting = { x: pointer.x, y: pointer.y }; paint(pointer.x, pointer.y, pointer.x, pointer.y); return;
@@ -1849,7 +2110,7 @@ function endPress(e) {
   if (e.pointerType !== 'mouse') pointer.inside = false;
 }
 cv.addEventListener('pointerup', endPress);
-cv.addEventListener('pointercancel', () => { press = null; painting = null; });
+cv.addEventListener('pointercancel', () => { press = null; if (painting) { painting = null; tlReset(); } });   // as endPress
 cv.addEventListener('pointerleave', e => { if (!press && !painting) pointer.inside = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -1876,8 +2137,9 @@ function launch(x0, y0, x1, y1) {
   if (scene === 'level') {
     const L = LV();
     if (!L.pad) { toast(L.fire ? 'No throwing here: press Fire, and draw to change the odds' : 'No throwing here: hold the cloud and steer it'); return; }
-    [x0, y0] = lvPt(L.pad); level.throws++;
-    particles[0].clear();                                    // each throw is a fresh attempt
+    [x0, y0] = lvPt(L.pad); level.throws++; level.clock = true;
+    for (const p of particles) p.clear(); waveLog.length = 0; // each throw is a fresh attempt (and what a share code rebuilds):
+    if (L.start) L.start();                                  // anything the level puts in place goes back there
   }
   lastThrow[current] = { x: x0, y: y0, kx: k * dx / L, ky: k * dy / L, m: spin };
   addWave(particles[current], x0, y0, k * dx / L, k * dy / L, PACKET_SIGMA, PACKET_SIGMA, spin);
@@ -1918,13 +2180,15 @@ const BRUSH = {
 };
 function paint(xa, ya, xb, yb) {
   const { R, V, G } = BRUSH[tool];
+  const fixed = scene === 'level';           // a level's own walls and materials can't be painted over or erased
   const n = Math.max(1, Math.ceil(Math.hypot(xb - xa, yb - ya) / 1));
   for (let s = 0; s <= n; s++) {
     const cx = xa + (xb - xa) * s / n, cy = ya + (yb - ya) * s / n;
     for (let j = Math.max(0, Math.floor((cy - R) / DY)); j <= Math.min(NY - 1, Math.ceil((cy + R) / DY)); j++)
       for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(NX - 1, Math.ceil(cx + R)); i++) {
         const ddx = i + 0.5 - cx, ddy = (j + 0.5) * DY - cy;
-        if (ddx * ddx + ddy * ddy <= R * R) { Vwall[j * NX + i] = V; Gwall[j * NX + i] = G; }
+        const k = j * NX + i;
+        if (ddx * ddx + ddy * ddy <= R * R && !(fixed && (sceneWalls[k] !== 0 || sceneGains[k] !== 0))) { Vwall[k] = V; Gwall[k] = G; }
       }
   }
   wallsChanged();
@@ -1961,6 +2225,7 @@ let BPM = 128, STEP = 60 / BPM / 4;
 const TEMPO_MIN = 60, TEMPO_MAX = 200, TEMPO_PRESETS = [90, 110, 128, 140, 174];
 // Change tempo without a stumble: keep the current position in the bar, and let the new step length run from now on.
 function setTempo(v) {
+  if (!Number.isFinite(+v)) return;                         // NaN would poison STEP and every scheduled note
   v = Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, Math.round(v)));
   if (v === BPM) return;
   if (AC && songT0 !== null) {
@@ -2174,16 +2439,23 @@ function thud() {
   o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35);
 }
 
-let mic = null, micLevel = 0, micAvg = 0.01, clapCool = 0;
+let mic = null, micPending = false, micLevel = 0, micAvg = 0.01, clapCool = 0;
 async function toggleMic() {
   audioInit();
   if (mic) { mic.stream.getTracks().forEach(t => t.stop()); mic = null; noiseAmp = 0; potentialDirty = true; syncButtons(); return; }
+  if (micPending) return;                  // still waiting for the permission prompt: don't open a second stream
+  micPending = true;
+  let stream = null;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
     const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 1024; src.connect(an);
     mic = { stream, an, buf: new Float32Array(an.fftSize) };
     toast('Mic on: make some noise to shake the clouds. Clap to collapse them!');
-  } catch (err) { toast('Microphone unavailable (it needs permission and https or localhost)'); }
+  } catch (err) {
+    if (stream) stream.getTracks().forEach(t => t.stop());   // don't leave the microphone running unused
+    toast('Microphone unavailable (it needs permission and https or localhost)');
+  }
+  micPending = false;
   syncButtons();
 }
 function updateMic(dt) {
@@ -2203,8 +2475,9 @@ function updateMic(dt) {
 }
 
 // ---------------------------------------------------------------- save & share
-// A setup code is: version, scene, forces, run-length-encoded wall edits, then the logged waves (positions as
-// fractions of the box so the code also works on a screen with a different shape), all base64url-encoded.
+// A setup code is: version, scene, forces, tempo, run-length-encoded wall edits, then the logged waves (positions as
+// fractions of the box so the code also works on a screen with a different shape), then (challenge levels only)
+// the level number, all base64url-encoded.
 // It only uses characters that survive in a link's #fragment.
 if (!window.QF_SHARE_BASE && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
   window.QF_SHARE_BASE = 'https://scitsy.itch.io/quantum-field';
@@ -2235,12 +2508,15 @@ function encodeSetup() {
     u16(w.x / LX * 65535); u16(w.y / LY * 65535); u16(w.kx * 10000 + 32768); u16(w.ky * 10000 + 32768);
     out.push(Math.min(255, Math.round(w.sx * 10)), Math.min(255, Math.round(w.sy * 10)));
   }
+  // Optional trailing byte (added after v1.0, still v5): which challenge level. Older apps stop reading before it.
+  if (scene === 'level') out.push(level.idx);
   return 'q' + b64url(out);
 }
 function decodeSetup(text) {
   const code = text.trim().replace(/^.*#/, '');
   if (!/^q[A-Za-z0-9_-]+$/.test(code)) throw new Error('That doesn\'t look like a setup code. Codes start with "q".');
-  const b = unb64url(code.slice(1)); let i = 0;
+  let b; try { b = unb64url(code.slice(1)); } catch (err) { throw new Error('This code is damaged. Copy the whole thing and try again.'); }
+  let i = 0;
   const byte = () => { if (i >= b.length) throw new Error('This code is cut off. Copy the whole thing and try again.'); return b[i++]; };
   const varint = () => { let v = 0, mul = 1, c; do { c = byte(); v += (c & 127) * mul; mul *= 128; } while (c & 128); return v; };
   const u16 = () => byte() | (byte() << 8);
@@ -2261,10 +2537,12 @@ function decodeSetup(text) {
     waves.push({ p: Math.min(COLORS.length - 1, pm & ((1 << pBits) - 1)), m: Math.max(-2, Math.min(2, (pm >> pBits) - 4)), x: u16() / 65535 * LX, y: u16() / 65535 * LY,
       kx: (u16() - 32768) / 10000, ky: (u16() - 32768) / 10000, sx: Math.max(1, byte() / 10), sy: Math.max(1, byte() / 10) });
   }
-  return { scene: sceneName, forces: f, tempo, walls, gains, waves };
+  const lvl = sceneName === 'level' && i < b.length ? b[i] : null;   // codes made before the level byte: keep the open level
+  return { scene: sceneName, forces: f, tempo, walls, gains, waves, level: lvl };
 }
+let shareCode = '';                        // the code on show; the box may hold it or the link made from it
 function openShare() {
-  const code = encodeSetup();
+  const code = shareCode = encodeSetup();
   $('#shareCode').value = code; $('#copyMsg').textContent = ''; $('#loadMsg').textContent = '';
   $('#copyLink').style.display = SHARE_BASE ? '' : 'none';
   $('#share').classList.add('show');
@@ -2277,8 +2555,8 @@ function copyText(text, el) {
 $('#shareBtn').onclick = openShare;
 $('#shareClose').onclick = () => $('#share').classList.remove('show');
 $('#share').onclick = e => { if (e.target.id === 'share') $('#share').classList.remove('show'); };
-$('#copyCode').onclick = () => copyText($('#shareCode').value, $('#shareCode'));
-$('#copyLink').onclick = () => { const t = SHARE_BASE + '#' + $('#shareCode').value; $('#shareCode').value = t; copyText(t, $('#shareCode')); };
+$('#copyCode').onclick = () => { $('#shareCode').value = shareCode; copyText(shareCode, $('#shareCode')); };
+$('#copyLink').onclick = () => { const t = SHARE_BASE + '#' + shareCode; $('#shareCode').value = t; copyText(t, $('#shareCode')); };
 $('#loadBtn').onclick = () => {
   try {
     const d = decodeSetup($('#loadCode').value);
@@ -2310,11 +2588,19 @@ function syncButtons() {
   $('#view3dBtn').classList.toggle('on', view3D);
   $('#repeatBtn').classList.toggle('on', autoThrow);
   $('#nextBtn').classList.toggle('on', scene === 'level' && level.won);
-  $('#prevBtn').disabled = level.idx === 0; $('#nextBtn').disabled = level.idx === LEVELS.length - 1;
+  $('#prevBtn').disabled = neighbourLevel(level.idx, -1) < 0; $('#nextBtn').disabled = neighbourLevel(level.idx, 1) < 0;
+  $('#lvHintBtn').classList.toggle('on', level.hint);
   $('#spinBtn').textContent = SPIN_LABEL[spin]; $('#spinBtn').classList.toggle('on', spin !== 0);
   $('#forceBtn').textContent = FORCE_LABEL[forces]; $('#forceBtn').classList.toggle('on', forces !== 0);
 }
-function setTool(t) { if (scene === 'pair' && t !== 'play') return; tool = t; syncButtons(); updateHint(); }
+function setTool(t) {
+  if (scene === 'pair' && t !== 'play') return;
+  if (scene === 'level' && t !== 'play' && !LV().tools.includes(t)) {   // e.g. W or E in a level without that tool
+    toast(LV().tools.length ? 'That isn\'t one of the tools for this challenge' : 'No drawing in this challenge');
+    return;
+  }
+  tool = t; syncButtons(); updateHint();
+}
 let toastTimer = 0;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 2600); }
 function updateHint() {
@@ -2327,10 +2613,84 @@ function updateHint() {
   else if (scene === 'slit') h.innerHTML = 'One particle at a time… <b>where do they land?</b> Then try <b>Peek at slits</b>.';
   else if (scene === 'tunnel') h.innerHTML = 'The wall is too high to climb, yet some of the wave <b>leaks through</b>. Press <b>Fire</b>.';
   else if (scene === 'trap') h.innerHTML = 'A quantum bowl. One cyan particle sits on <b>both sides at once</b>. Try <b>Measure energy</b>.';
-  else if (scene === 'level') h.innerHTML = `<b>Level ${level.idx + 1}/${LEVELS.length} · ${LV().name}</b> ${levelDone[level.idx] ? '✓ ' : ''}· ${LV().text}`;
+  else if (scene === 'level') {
+    const L = LV(), e = entryOf(level.idx), st = e && e.done ? ` <span class="stars">${starText(e.stars)}</span>` : '';
+    h.innerHTML = `<b>${level.idx + 1}. ${esc(L.name)}</b>${st} · ${esc(L.text)}` + (level.hint ? `<br><span class="hinttext">Hint: ${esc(L.hint)}</span>` : '');
+  }
   else if (scene === 'pair') h.innerHTML = '<b>Tap a wire</b> to find one particle, and watch what happens to the other.';
   else h.innerHTML = '<b>Drag</b> to throw a wave · <b>Click</b> to look · <b>Hold</b> to keep watching';
 }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---- challenges: intro card, level-complete panel, level select
+const introShown = () => $('#intro').classList.contains('show');
+const winShown = () => $('#win').classList.contains('show');
+function hideIntro() { $('#intro').classList.remove('show'); }
+function showIntro() {
+  const L = LV(), e = entryOf(level.idx);
+  $('#introNum').textContent = `Challenge ${level.idx + 1} of ${LEVELS.length}`;
+  $('#introName').textContent = L.name;
+  $('#introTeach').textContent = L.teach;
+  $('#introGoal').textContent = L.text;
+  $('#introPar').innerHTML = `Par: ${esc(fmtScore(L, L.par))}` +
+    (e && e.done ? ` · your best: ${esc(e.best === null ? 'finished' : fmtScore(L, e.best))} <span class="stars">${starText(e.stars)}</span>` : '');
+  $('#intro').classList.add('show');
+}
+function hideWin() { $('#win').classList.remove('show'); }
+function showWin() {
+  const L = LV(), r = level.result, e = entryOf(level.idx), next = level.idx + 1 < LEVELS.length;
+  const all = LEVELS.every((_, i) => isDone(i));
+  $('#winStars').textContent = starText(r.stars);
+  $('#winTitle').textContent = !next && all ? 'You finished every challenge!' : 'Challenge complete!';
+  let detail = `${fmtScore(L, r.score)} · par ${fmtScore(L, L.par)}`;
+  if (r.newBest && !r.first) detail += ' · new best!';
+  else if (e && e.best !== null && e.best < r.score) detail += ` · your best ${fmtScore(L, e.best)}`;
+  if (r.stars < 3) detail += r.stars === 2 ? ' · beat par for ★★★' : ' · get closer to par for more stars';
+  $('#winDetail').textContent = detail;
+  $('#winNext').style.display = next ? '' : 'none';
+  $('#win').classList.add('show');
+}
+let resetArmed = 0;
+function openLevels() {
+  hideIntro(); hideWin();
+  const grid = $('#levelGrid'); grid.textContent = '';
+  let done = 0, stars = 0;
+  LEVELS.forEach((L, i) => {
+    const e = entryOf(i), fin = !!(e && e.done), open = isUnlocked(i), b = document.createElement('button');
+    b.className = 'lv' + (fin ? ' done' : '') + (scene === 'level' && i === level.idx ? ' current' : '');
+    b.disabled = !open;
+    const res = !open ? `Finish challenge ${i} to unlock` :
+      fin ? (e.best === null ? 'finished' : `best ${fmtScore(L, e.best)}`) + ` · par ${fmtScore(L, L.par)}` : `par ${fmtScore(L, L.par)}`;
+    b.innerHTML = `<span class="num">Challenge ${i + 1}</span><span class="nm">${esc(L.name)}</span>` +
+      `<span class="stars" aria-label="${fin ? e.stars : 0} of 3 stars">${starText(fin ? e.stars : 0)}</span><span class="res">${esc(res)}</span>`;
+    b.onclick = () => { closeOverlays(); gotoLevel(i); };
+    if (fin) { done++; stars += e.stars; }
+    grid.append(b);
+  });
+  $('#levelsSummary').textContent = `${done} of ${LEVELS.length} finished · ${stars} of ${LEVELS.length * 3} stars`;
+  resetArmed = 0; $('#resetProg').textContent = 'Reset progress…'; $('#resetProg').classList.remove('on');
+  $('#levels').classList.add('show');
+}
+function closeOverlays() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); hideWin(); }
+$('#levelsClose').onclick = closeOverlays;
+$('#levels').onclick = e => { if (e.target.id === 'levels') closeOverlays(); };
+$('#sandboxBtn').onclick = () => { closeOverlays(); setScene('free'); };
+// Two taps to wipe saved progress: the first one arms the button for a few seconds.
+$('#resetProg').onclick = () => {
+  if (resetArmed && performance.now() - resetArmed < 5000) {
+    resetProgress(); openLevels(); updateHint(); syncButtons(); toast('Progress reset. Every challenge starts fresh.');
+    return;
+  }
+  resetArmed = performance.now(); $('#resetProg').textContent = 'Tap again to erase all stars'; $('#resetProg').classList.add('on');
+};
+$('#introGo').onclick = hideIntro;
+$('#introLevels').onclick = openLevels;
+$('#intro').onclick = e => { if (e.target.id === 'intro') hideIntro(); };
+$('#winNext').onclick = () => { if (level.idx + 1 < LEVELS.length) gotoLevel(level.idx + 1); };
+$('#winRetry').onclick = retryLevel;
+$('#winLevels').onclick = openLevels;
+$('#winClose').onclick = hideWin;
+
 document.querySelectorAll('.sw').forEach(b => b.onclick = () => { current = +b.dataset.p; syncButtons(); });
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#drawSel').onchange = e => { setTool(e.target.value || 'play'); e.target.blur(); };
@@ -2342,18 +2702,24 @@ function clearAllNow() {
   waveLog.length = 0; pair.active = false;
   marks.length = 0; exp.hits.length = 0; exp.hist.fill(0); exp.queue.length = 0; exp.running = false; exp.readout = null;
 }
-$('#scene').onchange = e => { setScene(e.target.value); e.target.blur(); };
-$('#fireBtn').onclick = () => { audioInit(); historyEvent(() => { if (scene === 'level' && LV().fire) { LV().fire(); swoosh(0.9); } else fire(); }); };
-$('#prevBtn').onclick = () => gotoLevel(level.idx - 1);
-$('#nextBtn').onclick = () => gotoLevel(level.idx + 1);
-$('#restartBtn').onclick = () => {
-  if (scene !== 'level') return;
-  const keepV = Vwall.slice(), keepG = Gwall.slice();            // keep what you drew; just reset the particle
-  for (const p of particles) p.clear();
-  level.throws = 0; level.won = false; level.best = 0; marks.length = 0;
-  if (LV().start) LV().start();
-  Vwall.set(keepV); Gwall.set(keepG); syncButtons(); tlReset();
+// "Challenges" opens the level select; the scene only changes once you pick a level.
+$('#scene').onchange = e => {
+  const v = e.target.value; e.target.blur();
+  if (v === 'level') { e.target.value = scene; openLevels(); } else { hideWin(); setScene(v); }
 };
+$('#fireBtn').onclick = () => {
+  audioInit();
+  historyEvent(() => {
+    if (scene === 'level' && LV().fire) { level.tries++; level.clock = true; LV().fire(); swoosh(0.9); } else fire();
+  });
+};
+$('#prevBtn').onclick = () => { const j = neighbourLevel(level.idx, -1); if (j >= 0) gotoLevel(j); };
+$('#nextBtn').onclick = () => { const j = neighbourLevel(level.idx, 1); if (j >= 0) gotoLevel(j); };
+// Retry: the level exactly as it started (walls, drawings, particles, timeline, clock and counters).
+function retryLevel() { if (scene === 'level') gotoLevel(level.idx, { intro: false }); }
+$('#restartBtn').onclick = retryLevel;
+$('#levelsBtn').onclick = () => openLevels();
+$('#lvHintBtn').onclick = () => { level.hint = !level.hint; updateHint(); syncButtons(); layout(); };
 $('#autoBtn').onclick = () => { exp.auto = !exp.auto; exp.wait = 0; syncButtons(); };
 $('#moreBtn').onclick = () => { audioInit(); addHundred(); };
 $('#peekBtn').onclick = () => {
@@ -2410,13 +2776,25 @@ $('#helpBtn').onclick = () => $('#help').classList.add('show');
 $('#helpClose').onclick = () => $('#help').classList.remove('show');
 $('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('show'); };
 document.querySelectorAll('#bar button').forEach(b => b.addEventListener('click', () => b.blur()));
+const REPEAT_KEYS = new Set([',', '.', '[', ']']);
 addEventListener('keydown', e => {
   if (/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;
   const k = e.key.toLowerCase();
+  // A held key repeats. That's wanted for tempo and speed, but would flicker toggles (3D, pause, help, mic...)
+  // and repeat actions (observe, clear, restart, fire) many times a second, flooding the rewind history.
+  if (e.repeat && !REPEAT_KEYS.has(k)) { if (k === ' ') e.preventDefault(); return; }
+  if (k === 'enter') {                       // start the level from its intro card, or go on after winning
+    if (introShown()) { e.preventDefault(); hideIntro(); }
+    else if (winShown() && !$('#winNext').disabled && !e.target.closest('button')) { e.preventDefault(); $('#winNext').click(); }
+    return;
+  }
+  if (introShown() && k !== 'escape' && k !== 'l') return;   // the intro card is up: don't play behind it
   if (k === ' ') { e.preventDefault(); audioInit(); observeAll(); }
-  else if (k >= '1' && k <= '6') { if (!(scene === 'level' && k !== '1')) { current = +k - 1; syncButtons(); } }
-  else if (k === 'w') setTool('wall'); else if (k === 'e') setTool('erase');
-  else if (k === 'q' || k === 'escape') { setTool('play'); document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); }
+  else if (k >= '1' && k <= '6') { if (scene !== 'level') { current = +k - 1; syncButtons(); } }
+  else if (k === 'w') setTool('wall'); else if (k === 'e') setTool('erase');   // setTool refuses tools the level doesn't allow
+  else if (k === 'q' || k === 'escape') { setTool('play'); closeOverlays(); }
+  else if (k === 'l') { if ($('#levels').classList.contains('show')) closeOverlays(); else openLevels(); }
+  else if (k === 'i') { if (scene === 'level') $('#lvHintBtn').click(); }
   else if (k === 'v') $('#spinBtn').click(); else if (k === 'g') $('#forceBtn').click(); else if (k === 'n') $('#meterBtn').click();
   else if (k === 'a') $('#repeatBtn').click();
   else if (k === 'r') $('#restartBtn').click();
@@ -2425,7 +2803,8 @@ addEventListener('keydown', e => {
   else if (k === 'd') $('#view3dBtn').click();
   else if (k === '[') { speedIdx = Math.max(0, speedIdx - 1); syncButtons(); }
   else if (k === ']') { speedIdx = Math.min(SPEEDS.length - 1, speedIdx + 1); syncButtons(); }
-  else if (k === 'f') { audioInit(); fire(); } else if (k === 'p') $('#phaseBtn').click();
+  else if (k === 'f') { if ($('#fireBtn').style.display !== 'none' && $('#expGrp').style.display !== 'none') $('#fireBtn').click(); }   // same as the button (also in level 6)
+  else if (k === 'p') $('#phaseBtn').click();
   else if (k === 'm') toggleMic(); else if (k === 's') $('#soundBtn').click(); else if (k === 'k') $('#pauseBtn').click();
   else if (k === 'c') clearAll(); else if (k === 'h' || k === '?') $('#help').classList.toggle('show');
 });
@@ -2440,7 +2819,7 @@ function frame(now) {
   updateMic(dt);
   if (noiseAmp > 0.01 || noiseWasOn) potentialDirty = true;
 
-  if (!paused) {
+  if (!paused && !introShown()) {           // a level's intro card holds time until you start
     slowmo = Math.max(0, slowmo - dt / 1.8);
     const timeScale = 1 - 0.85 * Math.min(1, slowmo * 1.4);
     const boost = exp.mode === 'slit' && exp.auto ? 2.6 : 1;
@@ -2453,6 +2832,9 @@ function frame(now) {
     if (potentialDirty) rebuildPotential();
     if ((forces || forcesDirty) && (forcesDirty || frameNo % 2 === 0)) { updateForces(); forcesDirty = false; }
     if (scene === 'pair' && pair.active) for (let s = 0; s < steps; s++) pairStep();
+    if (steps > 0 && (act.length || tl.rewinding)) fieldStale = true;
+    // a timed level's clock runs on game time, forwards or backwards, from your first touch until you win
+    if (scene === 'level' && level.clock && !level.won) level.time += steps * DT;
     if (tl.rewinding) {
       let s = 0;
       for (; s < steps; s++) if (!tlStepBack()) break;
@@ -2507,15 +2889,16 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-layout();
-{
-  let loaded = false;
-  if (/^#q[A-Za-z0-9_-]+$/.test(location.hash)) {
-    try { const d = decodeSetup(location.hash); setScene(d.scene, d); loaded = true; setTimeout(() => toast('Shared setup loaded'), 300); }
-    catch (err) { setTimeout(() => toast(err.message), 300); }
-  }
-  if (!loaded) setScene('free');
+// Open the setup in a #q… link. Also when only the #fragment changes (another link pasted into the same tab),
+// which doesn't reload the page.
+function loadFromHash(delay) {
+  if (!/^#q[A-Za-z0-9_-]+$/.test(location.hash)) return false;
+  try { const d = decodeSetup(location.hash); setScene(d.scene, d); setTimeout(() => toast('Shared setup loaded'), delay); return true; }
+  catch (err) { setTimeout(() => toast(err.message), delay); return false; }
 }
+addEventListener('hashchange', () => loadFromHash(0));
+layout();
+if (!loadFromHash(300)) setScene('free');
 syncButtons();
 requestAnimationFrame(frame);
 // Exposed for tinkering from the dev console.
