@@ -1,5 +1,5 @@
 'use strict';
-// The six challenge levels: layout, allowed tools, the goal check, stars, unlocking and saved progress
+// The twelve challenge levels (1-6 laid out in EXPECT, 7-12 checked by solving them): layout, allowed tools, the goal check, stars, unlocking and saved progress
 // ('qf-progress', plus the v1.0 'qf-levels' key, which is still read and kept up to date).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,12 +18,12 @@ const EXPECT = [
 
 // Potential at a physical point (nearest cell).
 // Every level finished (as v1.0 saved it), so all of them are unlocked.
-const ALL_DONE = { storageData: { 'qf-levels': '{"0":true,"1":true,"2":true,"3":true,"4":true,"5":true}' } };
+const ALL_DONE = { storageData: { 'qf-levels': JSON.stringify(Object.fromEntries([...Array(12).keys()].map(i => [i, true]))) } };
 const V = (g, x, y) => g.eval(`Vwall[Math.min(NY - 1, Math.floor(${y} / DY)) * NX + Math.min(NX - 1, Math.floor(${x}))]`);
 
-test('there are six levels, defined as expected', () => {
+test('there are twelve levels, the first six defined as expected', () => {
   const g = loadGame();
-  assert.equal(g.get('LEVELS.length'), 6);
+  assert.equal(g.get('LEVELS.length'), 12);
   EXPECT.forEach((e, i) => {
     const L = g.eval(`(() => { const L = LEVELS[${i}]; return JSON.stringify({ name: L.name, pad: L.pad, goal: L.goal, need: L.need,
       tools: L.tools, frame: L.frame, fire: !!L.fire, start: !!L.start }); })()`);
@@ -58,7 +58,7 @@ test('each level loads with its walls, pad, goal, particle and toolbar state', (
     assert.equal(g.get('particles[0].active'), e.start, `level ${i + 1} starting particle`);
     assert.match(g.$('#hint').textContent, new RegExp(`^${i + 1}\\. ${e.name} · `));
     assert.ok(g.$('#intro').classList.contains('show'), 'the intro card explains the level first');
-    assert.equal(g.$('#introNum').textContent, `Challenge ${i + 1} of 6`);
+    assert.equal(g.$('#introNum').textContent, `Challenge ${i + 1} of 12`);
     assert.equal(g.$('#introName').textContent, e.name);
   });
   assert.deepEqual(g.errors(), []);
@@ -210,8 +210,8 @@ test('Prev/Next walk through the levels, stop at the ends and skip locked levels
   gap.click('#prevBtn'); assert.equal(gap.get('level.idx'), 1);
   const g = loadGame(ALL_DONE);
   g.eval('gotoLevel(0)');
-  for (let i = 1; i < 6; i++) { g.click('#nextBtn'); assert.equal(g.get('level.idx'), i); }
-  g.eval('gotoLevel(99)'); assert.equal(g.get('level.idx'), 5);
+  for (let i = 1; i < 12; i++) { g.click('#nextBtn'); assert.equal(g.get('level.idx'), i); }
+  g.eval('gotoLevel(99)'); assert.equal(g.get('level.idx'), 11);
   g.eval('gotoLevel(-3)'); assert.equal(g.get('level.idx'), 0);
   g.eval('gotoLevel(3)'); g.click('#prevBtn'); assert.equal(g.get('level.idx'), 2);
 });
@@ -273,4 +273,65 @@ test('the F key fires like the Fire button: in level 6, the tunnel and the slit,
   g.key('f');                                            // no Fire button here: nothing happens
   assert.equal(g.get('tl.snaps.length'), before);
   assert.deepEqual(g.errors(), []);
+});
+
+// ---- levels 7-12: each one is actually solved by a scripted throw/setup, on a wide and a tall screen ----
+function throwAndRun(g, dir, k, tMax) {
+  const len = (k - 0.25) / 0.02, n = Math.hypot(...dir);
+  g.eval(`launch(0, 0, ${dir[0] / n * len}, ${dir[1] / n * len})`);
+  const t0 = g.get('simTime');
+  while (g.get('simTime') - t0 < tMax && !g.get('level.won')) g.frames(5, 50);
+  return g.get('level.won');
+}
+const SHAPES = [{ width: 1366, height: 768 }, { width: 390, height: 844 }];
+const open = (size, i) => { const g = loadGame(size); g.eval(`gotoLevel(${i}, { intro: false })`); return g; };
+
+test('levels 7-12 are defined, have no debug hooks, and win with 3 stars when solved', () => {
+  const g = loadGame();
+  assert.deepEqual(JSON.parse(g.eval('JSON.stringify(LEVELS.slice(6).map(L => L.id))')),
+    ['slingshot', 'billiards', 'around-the-corner', 'tunnel-and-grow', 'bright-stripe', 'gaze-slalom']);
+  assert.equal(g.eval('typeof window.__bf + typeof window.__bs'), 'undefinedundefined');
+  for (const size of SHAPES) {
+    let g7 = open(size, 6);
+    assert.equal(throwAndRun(g7, [0, -1], 0.9, 200), true, 'level 7');
+    assert.equal(g7.get('level.result.stars'), 3);
+    let g8 = open(size, 7);
+    const [px, py] = g8.eval('lvPt(LV().pad)'), [gx, gy] = g8.eval('lvPt(LV().goal)');
+    assert.equal(throwAndRun(g8, [gx - px, gy - py], 1.0, 400), true, 'level 8');
+    const g9 = open(size, 8);
+    const LY = g9.get('LY'), [x9] = g9.eval('lvPt(LV().pad)'), yc = (21 + 0.45 * LY) / 2, h = (0.45 * LY - 21) / 2;
+    g9.eval(`tool = 'wall'; paint(${x9 - h - 4}, ${yc + h + 4}, ${x9 + h + 4}, ${yc - h - 4}); tool = 'play'`);
+    assert.equal(throwAndRun(g9, [0, -1], 1.1, 400), true, 'level 9');
+    const g10 = open(size, 9);
+    g10.eval(`tool = 'amp'; for (let y = LY * 0.3; y <= LY * 0.7; y += 5) paint(LX * 0.5, y, LX * 0.75, y); tool = 'play'`);
+    assert.equal(throwAndRun(g10, [1, 0], 1.2, 400), true, 'level 10');
+    const g11 = open(size, 10);
+    assert.equal(throwAndRun(g11, [1, 0], Math.min(1.3, g11.get('K_MAX')), 300), true, 'level 11');
+    assert.deepEqual(g.errors(), []);
+  }
+});
+
+test('level 12 (gaze slalom) can be steered through both gaps', () => {
+  for (const size of SHAPES) {
+    const g = open(size, 11);
+    const LX = g.get('LX'), LY = g.get('LY'), gap = Math.max(34, LY * 0.3);
+    const y1 = LY - 21 - gap / 2, y2 = 21 + gap / 2;
+    const path = [[LX * 0.15, LY * 0.5], [LX * 0.25, y1], [LX * 0.5, y1], [LX * 0.5, y2], [LX * 0.75, y2], [LX * 0.85, LY * 0.5]];
+    let [x, y] = path[0];
+    const T = { pointerType: 'touch' };
+    g.pointer('pointerdown', x, y, T);
+    for (let n = 0; n < 20; n++) { g.pointer('pointermove', x, y, T); g.frames(1); }
+    const step = 0.5 * 50 / 60;
+    for (let s = 1; s < path.length && !g.get('level.won'); s++) {
+      const [tx, ty] = path[s];
+      while (Math.hypot(tx - x, ty - y) > 1e-6 && !g.get('level.won')) {
+        const d = Math.hypot(tx - x, ty - y), m = Math.min(d, step);
+        x += (tx - x) * m / d; y += (ty - y) * m / d;
+        g.pointer('pointermove', x, y, T); g.frames(1);
+      }
+    }
+    for (let n = 0; n < 120 && !g.get('level.won'); n++) { g.pointer('pointermove', x, y, T); g.frames(1); }
+    assert.equal(g.get('level.won'), true, `level 12 on ${size.width}x${size.height}`);
+    g.pointer('pointerup', x, y, T);
+  }
 });

@@ -48,6 +48,7 @@
   .sw::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
   .sw.on { box-shadow: inset 0 0 0 2px var(--c); background: transparent; }
   #expGrp { display: none; }
+  .tempo { display: flex; gap: 3px; align-items: center; }
   #micBtn .lvl { display: inline-block; width: 4px; height: 12px; margin-left: 6px; vertical-align: -1px; border-radius: 2px;
     background: linear-gradient(to top, var(--accent) var(--l, 0%), rgba(255,255,255,.12) var(--l, 0%)); }
   .primary { color: #fff; background: rgba(111, 227, 255, .12); }
@@ -108,6 +109,13 @@
     #title { display: none; }
     #hint { top: 10px; font-size: 12px; }
     button, select { padding: 6px 8px; }
+    /* phone portrait: a group wider than the screen wraps onto a second line inside its own panel,
+       so the toolbar never runs off the sides; small buttons get a slightly bigger target */
+    #bar { gap: 5px; left: 8px; right: 8px; }
+    .grp { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+    #bar button { min-width: 32px; min-height: 32px; }
+    #bar .sw { width: 32px; height: 32px; min-width: 0; }
+    #bar .sw::after { inset: 8px; }
   }
 </style>
 </head>
@@ -184,9 +192,11 @@
     <button id="shareBtn" title="Save or share this setup">Share</button>
     <button id="micBtn" title="Let microphone noise disturb the particles (M)">Mic<span class="lvl"></span></button>
     <button id="soundBtn" class="on" title="All sound (effects and the hum of the waves), effects only, or off (S)">Sound: all</button>
-    <button id="tempoDown" title="Slower beat (,)" aria-label="Slower tempo">−</button>
-    <button id="tempoBtn" title="Tempo. Tap to jump between 90, 110, 128, 140 and 174 BPM">128 BPM</button>
-    <button id="tempoUp" title="Faster beat (.)" aria-label="Faster tempo">+</button>
+    <span class="tempo">
+      <button id="tempoDown" title="Slower beat (,)" aria-label="Slower tempo">−</button>
+      <button id="tempoBtn" title="Tempo. Tap to jump between 90, 110, 128, 140 and 174 BPM">128 BPM</button>
+      <button id="tempoUp" title="Faster beat (.)" aria-label="Faster tempo">+</button>
+    </span>
     <button id="helpBtn" title="What is going on? (H)">?</button>
   </div>
 </div>
@@ -1051,10 +1061,7 @@ function setScene(name, restore = null) {
     if (!restore) fire();
   } else if (name === 'trap') {
     const w = TRAP_W;
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-      const dx = i + 0.5 - cx, dy = (j + 0.5) * DY - cy;
-      Vbase[j * NX + i] = 0.5 * w * w * (dx * dx + dy * dy);
-    }
+    setTrap(cx, cy);
     // Schrödinger's cat: one particle, two coherent states on opposite sides, released from rest.
     const sc = 1 / Math.sqrt(w);
     if (!restore) {
@@ -1365,7 +1372,57 @@ const LEVELS = [
       addPacket(p, LX * 0.2, LY * 0.5, k, -ky, PACKET_SIGMA, PACKET_SIGMA, true);
       addPacket(p, LX * 0.2, LY * 0.5, k, ky, PACKET_SIGMA);
     } },
+  // ---- added after v1.0 (levels 7+). Each one is checked to be solvable on every screen shape by tests/levels.mjs.
+  { id: 'slingshot', name: 'Slingshot', text: 'You\'re in a bowl and a wall blocks the straight path. Throw so the wave swings around the wall into the ring.',
+    teach: 'In a harmonic bowl every throw comes back through the point opposite where it started, after half a swing, whatever its speed.',
+    hint: 'Throw straight up or straight down, at medium speed. The bowl curves the wave around the wall and into the ring.',
+    par: 1, pad: [0.27, 0.5], goal: [0.73, 0.5, 0.16], need: 0.5, tools: [], frame: false,
+    build() { setTrap(); setWallRect(LX / 2 - 1.5, LX / 2 + 1.5, LY / 2 - 14, LY / 2 + 14, WALL_V); } },
+  { id: 'billiards', name: 'Billiards', text: 'Forces are on, so magenta pushes cyan. Throw magenta at the cyan cloud to knock it into the ring.',
+    teach: 'Forces between particles: a magenta wave that runs into the cyan one hands over its push, like one billiard ball hitting another.',
+    hint: 'Aim straight through the middle of the cyan cloud, towards the ring, with a medium or fast throw.',
+    par: 2, pad: [0.14, 0.76], get goal() { return [0.82, 0.32, 22 / LY]; }, need: 0.35, tools: [], frame: true, throwColor: 1, forces: 1,
+    start() {                                // the cyan ball sits on the straight line from the pad to the ring
+      const [px, py] = lvPt(this.pad), [gx, gy] = lvPt(this.goal), f = 0.6;
+      addPacket(particles[0], px + (gx - px) * f, py + (gy - py) * f, 0, 0, 7, 7, true);
+    } },
+  { id: 'around-the-corner', name: 'Around the corner', text: 'The violet block soaks up waves. Draw a wall as a mirror so your throw turns the corner into the ring.',
+    teach: 'A wall at 45 degrees turns a wave through a right angle, just like a mirror turns light.',
+    hint: 'Draw a short diagonal wall in the top-left corner, running from lower left to upper right, then throw straight up into it.',
+    par: 1, pad: [0.15, 0.8], get goal() { return [0.68, (21 + 0.45 * LY) / 2 / LY, 20 / LY]; }, need: 0.25, tools: ['wall', 'erase'], frame: true,
+    build() { setWallRect(LX * 0.3, LX - 21, LY * 0.45, LY - 21, 0, BRUSH.absorb.G); } },
+  { id: 'tunnel-and-grow', name: 'Tunnel and grow', text: 'Only a sliver of the wave can tunnel through this wall. Draw amplifiers behind it so half the cloud ends up in the ring.',
+    teach: 'Amplifiers grow whatever passes through them, so a tiny tunneled sliver can end up the most likely place to find the particle.',
+    hint: 'Paint a big amplifier patch between the wall and the ring, then throw hard at the wall.',
+    par: 1, pad: [0.16, 0.5], goal: [0.78, 0.5, 0.2], need: 0.5, tools: ['amp', 'erase'], frame: true,
+    build() { setWallRect(LX * 0.45, LX * 0.45 + 2, -1, LY + 1, 0.5 * K_MAX * K_MAX + 0.07); } },
+  { id: 'bright-stripe', name: 'Bright stripe', text: 'Waves through two slits make stripes. Pick the throw speed that puts a bright stripe on the ring.',
+    teach: 'Double-slit interference: the stripes are closer together for faster waves, because faster waves have shorter wavelengths.',
+    hint: 'Throw straight at the slits. Watch the speed number while you drag: slow throws miss the ring, so try the faster speeds (1.1 and up).',
+    par: 3, pad: [0.14, 0.5], get goal() { return [0.8, 0.5 - 30 / LY, 11 / LY]; }, need: 0.03, tools: [], frame: false,
+    build() {
+      const x = LX * 0.42, cy = LY / 2, d = 16, w = 6;
+      setWallRect(x, x + 3, -1, LY + 1, WALL_V);
+      for (const s of [-1, 1]) setWallRect(x - 1, x + 4, cy + s * d / 2 - w / 2, cy + s * d / 2 + w / 2, 0);
+    } },
+  { id: 'gaze-slalom', name: 'Gaze slalom', text: 'Hold the cloud with your gaze and steer it through the gaps into the ring, against the clock. Keep it away from the violet!',
+    teach: 'A watched particle stays where you look (the quantum Zeno effect), so you can carry it past things that would swallow it.',
+    hint: 'Hold on the cloud, wait for the bright ring, then move steadily: down through the first gap, up through the second.',
+    par: 12, pad: null, goal: [0.85, 0.5, 0.14], need: 0.5, tools: [], frame: true,
+    start() { addPacket(particles[0], LX * 0.15, LY * 0.5, 0, 0, 4, 4, true); },
+    build() {
+      const G = BRUSH.absorb.G, gap = Math.max(34, LY * 0.3);
+      setWallRect(LX * 0.37, LX * 0.37 + 6, 21, LY - 21 - gap, 0, G);
+      setWallRect(LX * 0.63, LX * 0.63 + 6, 21 + gap, LY - 21, 0, G);
+    } },
 ];
+// Harmonic bowl V = ½ω²r² around (cx, cy), the same as the "Harmonic trap" scene.
+function setTrap(cx = LX / 2, cy = LY / 2) {
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const dx = i + 0.5 - cx, dy = (j + 0.5) * DY - cy;
+    Vbase[j * NX + i] = 0.5 * TRAP_W * TRAP_W * (dx * dx + dy * dy);
+  }
+}
 const level = { idx: 0, throws: 0, tries: 0, time: 0, clock: false, won: false, best: 0, result: null, hint: false };
 const LV = () => LEVELS[level.idx];
 const lvPt = ([fx, fy]) => [fx * LX, fy * LY];

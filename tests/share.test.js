@@ -64,7 +64,7 @@ const bytesOf = code => [...Buffer.from(code.slice(1), 'base64url')];
 const codeOf = bytes => 'q' + Buffer.from(bytes).toString('base64url');
 
 test('challenge-level codes remember which level, and older level codes keep the open level', () => {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     const a = loadGame();
     a.eval(`gotoLevel(${i})`);
     if (a.eval('!!LV().pad')) a.eval('launch(0, 0, 40, 3)');
@@ -83,13 +83,13 @@ test('challenge-level codes remember which level, and older level codes keep the
     b.eval(`gotoLevel(4); (() => { const d = decodeSetup(${JSON.stringify(old)}); setScene(d.scene, d); })()`);
     assert.equal(b.get('level.idx'), 4);
   }
-  // other scenes have no level byte, and a bigger level number (from a newer app with more levels) is clamped
+  // other scenes have no level byte, and a bigger level number (from a newer app with more levels) is clamped to the last
   const g = loadGame();
   assert.equal(g.eval('decodeSetup(encodeSetup()).level'), null);
   g.eval('gotoLevel(1)');
   const big = codeOf([...bytesOf(g.eval('encodeSetup()')).slice(0, -1), 40]);
   g.eval(`(() => { const d = decodeSetup(${JSON.stringify(big)}); setScene(d.scene, d); })()`);
-  assert.equal(g.get('level.idx'), 5);
+  assert.equal(g.get('level.idx'), 11);
   assert.deepEqual(g.errors(), []);
 });
 
