@@ -25,8 +25,8 @@ needs `https://` or `localhost`, e.g. `npx http-server`.)
 | **Entangled pair** | Two particles on two wires sharing one wavefunction. Finding one changes the other. |
 | **3D** | Tilts the field into perspective so each cloud becomes a glowing mountain whose height is the probability. Throwing, looking and drawing all still work. |
 | **Time** | **Rewind** runs time backwards, the speed button picks ¼× to 2×, and the slider jumps to any recent moment. Playing forwards from an earlier moment starts a new timeline. |
-| **Challenges** | Six puzzles in the scene menu: get enough of the cloud into the gold ring using throws, bank shots, tunneling, the energy gate, your gaze and amplifiers. |
-| **Share** | Gives a code (or link) that rebuilds your scene, walls and thrown waves. |
+| **Challenges** | Twelve puzzles in the scene menu (or press L for the level select), each with a par and stars: get enough of the cloud into the gold ring using throws, bank shots, tunneling, the energy gate, forces, mirrors, double slits, your gaze and amplifiers. |
+| **Share** | Gives a code (or link) that rebuilds your scene, walls, thrown waves and tempo. |
 | **Sound** | The particles make a song on one shared beat: cyan is an 808 kick, magenta a wobble bass, gold a snare, green a hi-hat, orange a chord stab, violet a synth lead. Speed picks the rhythm, direction picks the note, spin changes the wobble. **−/+** change the tempo (60–200 BPM; tap the BPM for genre presets). The Sound button cycles all sound, effects only, off. |
 | **Mic** | Noise shakes the clouds, and a clap collapses them. |
 
